@@ -1,0 +1,26 @@
+{
+  "images_annotated": 6702,
+  "annotated_but_image_missing": [
+    "1convoy.jpg",
+    "h1.jpg",
+    "ripsaw.jpg"
+  ],
+  "csv_rows": 10718,
+  "exact_duplicate_rows_removed": 36,
+  "excluded": {
+    "phash<=": 1603,
+    "sscd>=": 30
+  },
+  "images_kept": 5069,
+  "civilian_aircraft_boxes_removed": 1352,
+  "instances_kept": {
+    "military_aircraft": 3165,
+    "civilian_vehicle": 2099,
+    "military_truck": 1297,
+    "military_tank": 312
+  },
+  "criteria": {
+    "phash": 8,
+    "sscd": 0.6
+  }
+}
