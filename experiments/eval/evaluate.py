@@ -160,6 +160,10 @@ def evaluate(spec: EvalSpec, model=None, skip_existing: bool = True) -> dict:
         rows = _metric_rows(E, curves, reps, gt, spec.names, {})
         op25 = extra.operating_point(E, 0.25)
         rows += _op_rows(op25, spec.names, "0.25")
+        if spec.split == "val":  # PROTOCOL §6.3: the F1-optimal threshold is chosen on val only
+            f1_thr = extra.f1_optimal_threshold(E)
+            rows.append({"class": "all", "metric": "F1_optimal_threshold", "value": f1_thr})
+            out.setdefault("f1_thr", {})[t] = f1_thr
         if spec.val_f1_thr is not None:
             rows += _op_rows(extra.operating_point(E, spec.val_f1_thr), spec.names, "valF1")
         de = extra.d_ece(E)
