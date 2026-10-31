@@ -1,0 +1,38 @@
+{
+  "test_metadata": {
+    "test_name": "Electronic Warfare Network Robustness",
+    "test_date": "2026-04-16T11:19:28.635774",
+    "test_conditions": {
+      "bandwidth_gbps": 1.0,
+      "packet_loss_percent": 20.0,
+      "latency_ms": 10.0,
+      "jitter_ms": 5.0,
+      "bit_error_rate": 0.001
+    },
+    "target_accuracy": 0.7,
+    "test_dataset": "DS2/test/images",
+    "test_labels": "DS2/test/labels"
+  },
+  "normal_conditions": {
+    "accuracy": 1.0,
+    "avg_confidence": 0.8956174794103396,
+    "total_detections": 95,
+    "correct_detections": 95
+  },
+  "ew_conditions": {
+    "accuracy": 1.0,
+    "avg_confidence": 0.8134632275203321,
+    "total_detections": 111,
+    "correct_detections": 111
+  },
+  "verification_result": {
+    "target_met": true,
+    "target_accuracy": 0.7,
+    "measured_accuracy": 1.0,
+    "accuracy_margin": 0.30000000000000004,
+    "degradation_percent": 0.0,
+    "normal_accuracy": 1.0,
+    "ew_accuracy": 1.0,
+    "pass_fail": "PASS"
+  }
+}

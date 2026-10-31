@@ -1,0 +1,39 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    gcc \
+    g++ \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libgthread-2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy validation framework
+COPY trl4_validator.py .
+COPY sixg_network_emulator.py .
+COPY c2_simulator.py .
+
+# Copy project modules
+COPY ../pipeline/ ../pipeline/
+COPY ../DS2/ /data/DS2/
+
+# Create results directory
+RUN mkdir -p /app/results
+
+# Set environment variables
+ENV PYTHONPATH=/app:/app/pipeline
+ENV CUDA_VISIBLE_DEVICES=""
+
+# Default command
+CMD ["python", "trl4_validator.py"]

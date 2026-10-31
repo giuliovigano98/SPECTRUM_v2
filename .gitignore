@@ -1,0 +1,49 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+_orphan_trash/
+_bad_labels/
+*.DS_Store
+
+# macOS AppleDouble junk
+._*
+
+# Virtualenv
+.venv/
+
+# Datasets
+DS2/
+DS3/
+COBA/
+datasets/
+
+# Third-party repo kept untracked
+SINet-V2/
+
+# Training / inference outputs
+runs/
+runs_v2/
+runs_transformer_*/
+outputs/
+logs/
+demo_output/
+sinet_output/
+scene_restoration_weights/
+
+# Weights and model artifacts
+weights/
+third_party/zero_dce_pp/*.pth
+*.pt
+*.pth
+*.mp4
+*.onnx
+*.mlpackage/
+*.mlmodel
+
+# Experiment registry artifacts
+experiments/registry/predictions/
+experiments/registry/curves/
+experiments/work/
+
+# Stray pip-typo files like "=0.10.0"
+/=*

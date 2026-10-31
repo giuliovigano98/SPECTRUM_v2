@@ -1,0 +1,57 @@
+{
+  "status": "partial",
+  "passed_tests": 0,
+  "total_tests": 7,
+  "total_time": 1.4751579761505127,
+  "test_results": {
+    "bridge_test": {
+      "status": "pending",
+      "details": {}
+    },
+    "pipeline_test": {
+      "status": "failed",
+      "details": {
+        "error": "'NoneType' object has no attribute 'host'"
+      }
+    },
+    "mock_server_test": {
+      "status": "failed",
+      "details": {
+        "error": "'UrlDispatcher' object has no attribute 'add_ws'"
+      }
+    },
+    "hq_integration_test": {
+      "status": "failed",
+      "details": {
+        "error": "'NoneType' object has no attribute 'host'"
+      }
+    },
+    "trl4_validation_test": {
+      "status": "failed",
+      "details": {
+        "error": "Failed to setup validation environment"
+      }
+    },
+    "performance_test": {
+      "status": "failed",
+      "details": {
+        "error": "Palantir bridge not available"
+      }
+    },
+    "palantir_bridge_test": {
+      "status": "failed",
+      "details": {
+        "error": "'NoneType' object has no attribute 'host'"
+      }
+    }
+  },
+  "metrics": {
+    "total_detections_processed": 0,
+    "successful_uploads": 0,
+    "failed_uploads": 0,
+    "avg_processing_time": 0.0,
+    "avg_upload_latency": 0.0,
+    "memory_usage": 0.0
+  },
+  "timestamp": "2026-04-16T10:52:15.470565"
+}

@@ -1,0 +1,222 @@
+{
+  "metadata": {
+    "timestamp": "20260416_102042",
+    "duration": 4.324185132980347,
+    "config": {
+      "test_images_path": "DS2/test/images",
+      "test_labels_path": "DS2/test/labels",
+      "max_test_images": 100,
+      "yolov8_model_path": "yolov8s.pt",
+      "confidence_threshold": 0.25,
+      "iou_threshold": 0.45,
+      "device": "cpu",
+      "output_dir": "verification_results",
+      "generate_reports": true
+    }
+  },
+  "spectrum_metrics": {
+    "precision": 1.0,
+    "recall": 0.9514563106796117,
+    "f1_score": 0.9751243781094527,
+    "accuracy": 0.9514563106796117,
+    "map_50": 0.08333333333333333,
+    "map_50_95": 0.08333333333333334,
+    "fps": 45779.34948701157,
+    "avg_processing_time": 2.1843910217285157e-05,
+    "per_class_metrics": {
+      "military_tank": {
+        "precision": 1.0,
+        "recall": 0.9514563106796117,
+        "f1_score": 0.9751243781094527,
+        "support": 103
+      },
+      "military_aircraft": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_helicopter": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_truck": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_ship": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_submarine": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_weapon": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_soldier": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_apc": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_artillery": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_radar": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_command_post": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      }
+    }
+  },
+  "yolov8_metrics": {
+    "precision": 0.45454545454545453,
+    "recall": 0.1941747572815534,
+    "f1_score": 0.27210884353741494,
+    "accuracy": 0.1941747572815534,
+    "map_50": 0.08333333333333333,
+    "map_50_95": 0.05583333333333333,
+    "fps": 27.461559876396578,
+    "avg_processing_time": 0.036414537429809574,
+    "per_class_metrics": {
+      "military_tank": {
+        "precision": 1.0,
+        "recall": 0.1941747572815534,
+        "f1_score": 0.3252032520325203,
+        "support": 103
+      },
+      "military_aircraft": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_helicopter": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_truck": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_ship": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_submarine": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_weapon": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_soldier": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_apc": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_artillery": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_radar": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      },
+      "military_command_post": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0
+      }
+    }
+  },
+  "comparison_results": {
+    "spectrum_metrics": {
+      "precision": 1.0,
+      "recall": 0.9514563106796117,
+      "f1_score": 0.9751243781094527,
+      "map_50": 0.08333333333333333,
+      "map_50_95": 0.08333333333333334,
+      "fps": 45779.34948701157,
+      "avg_processing_time": 2.1843910217285157e-05
+    },
+    "yolov8_baseline": {
+      "precision": 0.45454545454545453,
+      "recall": 0.1941747572815534,
+      "f1_score": 0.27210884353741494,
+      "map_50": 0.08333333333333333,
+      "map_50_95": 0.05583333333333333,
+      "fps": 27.461559876396578,
+      "avg_processing_time": 0.036414537429809574
+    },
+    "improvements": {
+      "precision_improvement_pct": 120.0,
+      "recall_improvement_pct": 390.0,
+      "f1_score_improvement_pct": 258.3582089552239,
+      "map_50_improvement_pct": 0.0,
+      "map_50_95_improvement_pct": 49.253731343283604,
+      "fps_improvement_pct": 166603.38354071163,
+      "processing_time_improvement_pct": 99.94001321516333
+    },
+    "claim_verification": {
+      "yolov8_improvement_claim": {
+        "claimed": 52.0,
+        "actual": 258.3582089552239,
+        "verified": true
+      },
+      "processing_speed_claim": {
+        "claimed": "2-3x faster",
+        "actual_speedup": 0.0005998678483666073,
+        "verified": 

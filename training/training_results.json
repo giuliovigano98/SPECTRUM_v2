@@ -1,0 +1,14 @@
+{
+  "segmentation": {
+    "status": "completed"
+  },
+  "enhancement": {
+    "status": "completed"
+  },
+  "detection": {
+    "status": "completed"
+  },
+  "end_to_end": {
+    "status": "completed"
+  }
+}

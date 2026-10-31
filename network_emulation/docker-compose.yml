@@ -1,0 +1,105 @@
+version: '3.8'
+
+services:
+  # MQTT Broker for C2 Communication
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: mosquitto_broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - military_network
+    restart: unless-stopped
+
+  # C2 Simulator REST API
+  c2_simulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.c2
+    container_name: c2_simulator
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    depends_on:
+      - mosquitto
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - REST_PORT=8000
+      - WS_PORT=8001
+    networks:
+      - military_network
+    volumes:
+      - ../:/app
+    restart: unless-stopped
+
+  # UAV Node with Computer Vision Pipeline
+  uav_node:
+    build:
+      context: ..
+      dockerfile: Dockerfile.uav
+    container_name: uav_node
+    depends_on:
+      - mosquitto
+      - c2_simulator
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+      - C2_API_URL=http://c2_simulator:8000
+      - DEVICE=cpu
+    networks:
+      - military_network
+    volumes:
+      - ../:/app
+      - ../DS2:/data
+    restart: unless-stopped
+
+  # Network Emulation Controller
+  network_emulator:
+    build:
+      context: .
+      dockerfile: Dockerfile.network
+    container_name: network_emulator
+    privileged: true  # Required for network manipulation
+    depends_on:
+      - uav_node
+      - c2_simulator
+    networks:
+      - military_network
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  # TRL-4 Validation Controller
+  trl4_validator:
+    build:
+      context: .
+      dockerfile: Dockerfile.validator
+    container_name: trl4_validator
+    depends_on:
+      - network_emulator
+      - c2_simulator
+      - uav_node
+    environment:
+      - C2_API_URL=http://c2_simulator:8000
+      - TEST_DATA_PATH=/data/DS2/test/images
+    networks:
+      - military_network
+    volumes:
+      - ../:/app
+      - ../DS2:/data
+    restart: "no"  # Run once for validation
+
+networks:
+  military_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  mosquitto_data:
+  validation_results:

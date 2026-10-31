@@ -1,0 +1,45 @@
+# Palantir AIP Integration Requirements
+# Military Computer Vision System Dependencies
+
+# Core Dependencies
+aiohttp>=3.8.0
+websockets>=11.0.0
+cryptography>=41.0.0
+dash>=2.14.0
+dash-bootstrap-components>=1.4.0
+plotly>=5.15.0
+folium>=0.14.0
+pandas>=2.0.0
+
+# Security and Authentication
+pyjwt>=2.8.0
+python-jose[cryptography]>=3.3.0
+ssl
+
+# Data Processing
+numpy>=1.21.0
+scipy>=1.9.0
+
+# Military Standards Support
+# NATO STANAG format libraries
+nato-standards>=1.0.0  # Placeholder - would need actual military libraries
+
+# Mapping and Visualization
+geopy>=2.3.0
+geopandas>=0.13.0
+shapely>=2.0.0
+
+# Real-time Communication
+redis>=4.5.0  # For message queuing
+celery>=5.3.0   # For background tasks
+
+# Testing and Development
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+black>=22.0.0
+
+# Optional: Advanced Military Libraries
+# Uncomment if available
+# military-crypto>=1.0.0  # Military-grade cryptographic libraries
+# nato-comms>=2.0.0     # NATO communication protocols
+# palantir-sdk>=1.0.0      # Official Palantir SDK (if available)

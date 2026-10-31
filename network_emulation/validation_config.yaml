@@ -1,0 +1,151 @@
+# TRL-4 Validation Configuration
+# Military Computer Vision System with 6G Network Emulation
+
+# Test Data Configuration
+test_data_path: "../DS2/test/images"
+test_labels_path: "../DS2/test/labels"
+num_test_images: 50
+
+# Network Conditions for Testing
+network_conditions:
+  - "optimal_6g"
+  - "battlefield_urban"
+  - "battlefield_rural"
+  - "jamming_attack"
+  - "electronic_warfare"
+
+# Robustness Testing
+robustness_tests: 10
+noise_levels: [0.0, 0.05, 0.1, 0.2]
+
+# Performance Thresholds (TRL-4 Requirements)
+performance_thresholds:
+  min_accuracy: 0.8          # 80% minimum detection accuracy
+  min_fps: 15               # 15 FPS minimum processing speed
+  max_latency: 1000         # 1000ms maximum end-to-end latency
+  min_reproducibility: 0.9  # 90% minimum reproducibility score
+  min_integration_score: 0.8
+  min_robustness_score: 0.7
+
+# System Configuration
+system:
+  device: "cpu"              # Use CPU for reproducible results
+  batch_size: 1
+  max_detections: 100
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+
+# Network Emulation Parameters
+network_emulation:
+  default_bandwidth: 100.0   # Gbps
+  default_latency: 0.1      # ms
+  default_packet_loss: 0.001 # 0.1%
+  
+  # 6G Specific Parameters
+  frequency_band: "0.1-0.3 THz"
+  antenna_elements: 256
+  beamforming_gain: 20.0     # dB
+  ai_optimization: true
+  adaptive_modulation: true
+
+# C2 Integration
+c2_integration:
+  mqtt_broker: "localhost"
+  mqtt_port: 1883
+  rest_api_port: 8000
+  websocket_port: 8001
+  
+  # Message Queues
+  max_queue_size: 1000
+  message_timeout: 30        # seconds
+  
+  # Security
+  enable_authentication: false
+  enable_encryption: false
+
+# Validation Metrics
+metrics:
+  # Detection Metrics
+  accuracy:
+    enabled: true
+    threshold: 0.8
+  
+  precision:
+    enabled: true
+    threshold: 0.75
+  
+  recall:
+    enabled: true
+    threshold: 0.8
+  
+  f1_score:
+    enabled: true
+    threshold: 0.75
+  
+  # System Metrics
+  processing_fps:
+    enabled: true
+    threshold: 15
+  
+  end_to_end_latency:
+    enabled: true
+    threshold: 1000    # ms
+  
+  network_latency:
+    enabled: true
+    threshold: 100     # ms
+  
+  # Robustness Metrics
+  noise_tolerance:
+    enabled: true
+    threshold: 0.7
+  
+  crash_resistance:
+    enabled: true
+    threshold: 0.9     # 90% success rate
+  
+  reproducibility_score:
+    enabled: true
+    threshold: 0.9
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/validation.log"
+  max_size: "10MB"
+  backup_count: 5
+
+# Report Configuration
+reporting:
+  output_directory: "results"
+  formats: ["json", "html", "csv"]
+  include_plots: true
+  include_detailed_metrics: true
+  
+  # Plotting
+  plot_dpi: 300
+  plot_format: "png"
+  
+  # HTML Report
+  template: "templates/report_template.html"
+  include_raw_data: false
+
+# Advanced Configuration
+advanced:
+  # Parallel Processing
+  max_workers: 4
+  enable_multiprocessing: true
+  
+  # Memory Management
+  max_memory_usage: "4GB"
+  enable_memory_profiling: false
+  
+  # GPU Configuration (if available)
+  gpu_enabled: false
+  gpu_memory_fraction: 0.8
+  
+  # Debug Mode
+  debug_mode: false
+  save_intermediate_results: false
+  verbose_logging: false

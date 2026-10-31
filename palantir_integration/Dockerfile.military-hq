@@ -1,0 +1,75 @@
+FROM python:3.11-slim
+
+# Military HQ Dashboard with Palantir AIP Integration
+# Security-hardened container for military operations
+
+LABEL maintainer="Military Computer Vision System"
+LABEL version="1.0"
+LABEL description="Military HQ Interface with Palantir AIP integration"
+
+# Set environment variables for non-interactive installation
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+
+# Install system dependencies with security updates
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
+        curl \
+        ca-certificates \
+        gnupg \
+        gcc \
+        g++ \
+        libgl1-mesa-glx \
+        libglib2.0-0 \
+        libsm6 \
+        libxext6 \
+        libxrender-dev \
+        libgomp1 \
+        libgthread-2.0-0 \
+        supervisor \
+        nginx \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user for security
+RUN groupadd -r military && useradd -r -g military military
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements first for Docker caching
+COPY requirements_palantir.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements_palantir.txt
+
+# Copy application code
+COPY palantir_aip_client.py .
+COPY military_hq_interface.py .
+COPY config/ ./config/
+COPY ssl_certs/ ./ssl_certs/
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/data /app/tmp \
+    && chown -R military:military /app
+
+# Copy startup script
+COPY docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
+# Switch to non-root user
+USER military
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8050/health || exit 1
+
+# Expose ports
+EXPOSE 8050 8443
+
+# Set entrypoint
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+
+# Default command
+CMD ["python", "military_hq_interface.py"]

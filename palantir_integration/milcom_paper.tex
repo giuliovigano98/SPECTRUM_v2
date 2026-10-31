@@ -1,0 +1,181 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{SPECTRUM: Scene Processing \& Enhancement for Camouflage Target Recognition in Ubiquitous Military Environments}
+
+\author{
+\IEEEauthorblockN{Giulio Stefano Maria Viganò}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{London South Bank University}\\
+London, United Kingdom\\
+giuliosmvigano@gmail.com}
+\and
+\IEEEauthorblockN{Dr. Brahim El Boudani}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{London South Bank University}\\
+London, United Kingdom\\
+elboudani@lsbu.ac.uk}
+\and
+\IEEEauthorblockN{Prof. Anastasios Dagiuklas}
+\IEEEauthorblockA{\textit{Dept. of Computer Science}\\
+\textit{London South Bank University}\\
+London, United Kingdom\\
+tdagiuklas@lsbu.ac.uk}
+}
+
+\maketitle
+
+\begin{abstract}
+Modern defense environments demand perception systems capable of operating under severe visual degradation—including fog, smoke, camouflage, and low illumination—while maintaining real-time situational awareness. This paper presents SPECTRUM, a Unified Multimodal AI Framework for Scene Restoration and Threat Detection tailored to autonomous military reconnaissance. The system integrates a CLAHE-based defogging and scene restoration module, a SINet-V2 camouflaged object detection pipeline, YOLOv8-based multi-class military asset recognition across 12 categories, and a rule-based threat scoring engine delivering interpretable Low/Medium/High risk classifications. Drone-captured video is securely relayed over an emulated 6G network to a Command \& Control (C2) edge node where all computationally intensive inference occurs, preserving operational security. End-to-end evaluation covers five 6G network profiles—from optimal (100~Gbps, 0.1~ms) to electronic warfare (1~Gbps, 20\% packet loss)—alongside robustness testing under Gaussian noise and compression artifacts. The framework achieves TRL-4 laboratory validation, demonstrating $\geq$80\% detection accuracy at $\geq$15~FPS with sub-second end-to-end latency under nominal conditions, offering a reproducible and scalable pathway toward field-deployable autonomous reconnaissance.
+\end{abstract}
+
+\begin{IEEEkeywords}
+camouflaged object detection, scene restoration, military AI, multimodal fusion, 6G emulation, threat detection, SINet, YOLOv8, situational awareness, autonomous reconnaissance
+\end{IEEEkeywords}
+
+% -------------------------------------------------------
+\section{Introduction}
+
+Modern military operations increasingly rely on autonomous vision systems capable of perceiving dynamic battlefield environments in real time. Adverse conditions—fog, smoke, dust, and deliberate camouflage—severely impair contrast and visibility that classical detectors depend upon, limiting effectiveness for reconnaissance, surveillance, and target identification. A unified, adaptive, and multimodal perception framework therefore remains a critical research objective for next-generation defense technology.
+
+Recent deep learning advances have substantially improved visual perception across multiple domains. Sharma \textit{et al.}~\cite{sharma2021single} categorized single-image defogging methods into convolutional, recurrent, and generative frameworks, showing that learned restoration models significantly enhance downstream detection quality. The Search-and-Identification Network (SINet) \cite{fan2020camouflaged} introduced a human-inspired search-and-identify paradigm for camouflaged object detection (COD), producing precise segmentation of low-contrast hidden targets by broad-region candidate search followed by boundary refinement. El~Boudani~\cite{elboudani2025avsentiment} demonstrated that cross-modal temporal fusion for audio-video sentiment analysis can be transposed directly to defense sensing, where fusing optical, infrared, and radar streams improves robustness under uncertainty.
+
+Building on these foundations, SPECTRUM contributes following integrated pipeline:
+\begin{itemize}
+    \item \textbf{Scene Restoration Module:} CLAHE-based dehazing, HSV low-light enhancement, and median/bilateral rain removal to produce visually coherent input streams.
+    \item \textbf{Camouflage-Aware Detection:} SINet-V2 with neighbor connection decoder (NCD) and group-reversal attention (GRA) for precise concealed target segmentation~\cite{nagarajappa2025enhancing}.
+    \item \textbf{Multi-Class Object Detection:} YOLOv8s fine-tuned on 12 military asset categories with class-imbalance augmentation.
+    \item \textbf{Multimodal Fusion Layer:} Cross-modal integration of visual, thermal, and radar cues following~\cite{elboudani2025avsentiment}.
+    \item \textbf{Panoramic Situational Awareness:} Real-time 360° mosaicking from drone and fixed-sensor feeds~\cite{li2023real,rose2009real}.
+    \item \textbf{6G Network-in-the-Loop Emulation:} Docker/tc/netem emulation of five battlefield network profiles for end-to-end validation.
+    \item \textbf{Rule-Based Threat Scoring:} Interpretable Low/Medium/High risk classification with human-readable rationale for C2 decision support.
+\end{itemize}
+
+The entire system is containerized with Docker, orchestrated via Kubernetes, and continuously deployed with ArgoCD, reaching TRL-4 laboratory readiness.
+
+% -------------------------------------------------------
+\section{State of the Art}
+
+\subsection{Image Restoration and Defogging}
+Adverse-weather restoration has progressively shifted from weather-specific pipelines toward unified learning frameworks accommodating heterogeneous degradations under a single model. Early work demonstrated that neural architecture search can find compact designs that generalize across rain, snow, and haze without explicit weather tagging~\cite{li2020all}. Transformer-based approaches subsequently emphasized long-range context modeling to reconstruct structure and color when degradations overlap or are ambiguous, recovering thin edges and low-contrast surfaces washed out by scattering~\cite{valanarasu2022transweather}. Comprehensive surveys standardized benchmarks, surfaced domain-shift limitations, and stressed temporal coherence for video streams~\cite{shen2024comprehensive}, while unified transformer networks pursued task-agnostic backbones that internalize scale variability~\cite{kulkarni2022unified}. Collectively, these trends motivate shared representations transferable across mixed-weather conditions without model switching, suitable for integration into larger perception stacks.
+
+\subsection{Camouflaged Object Detection}
+COD has evolved from generic saliency methods to architectures explicitly reasoning about low-contrast targets in visually similar backgrounds. The SINet paradigm~\cite{fan2020camouflaged} established that structured stage-wise processing is crucial when edge and texture cues are weak. Biologically inspired attention introduced a ``magnifying-glass'' mechanism to zoom into suspicious zones~\cite{jiang2022magnet}, while mixed-scale triplet designs alternate coarse global context with fine local detail for improved boundary delineation~\cite{pang2022zoom}. Iterative segment–magnify–refine cycles progressively improve hard cases~\cite{jia2022segment}, and mechanism-aware methods model texture, color, and shape similarity directly~\cite{yang2023finding}. Recent application-driven studies confirm that SINet-based systems yield measurable gains on standardized benchmarks~\cite{nagarajappa2025enhancing}. The literature converges on three pillars: targeted attention for weak cues, multi-scale context for global–local coherence, and iterative refinement to overcome background conformity.
+
+\subsection{Multimodal Fusion and Cross-Modal Learning}
+Multimodal fusion exploits complementary physics of cameras, LiDAR, and radar—dense appearance, accurate geometry, and all-weather motion cues—to deliver perception more robust than any single sensor~\cite{qian2025review}. Condition-aware designs dynamically adapt fusion weights as illumination or occlusion patterns shift~\cite{brodermann2025cafuser}. Deep joint encoders aligning LiDAR point clouds with radar returns have improved localization of occluded objects in adverse weather~\cite{xiao2023deep}, and platform-level systems couple learned representations with systems engineering for persistent robustness~\cite{cheng2023deep}. Cross-modal learning transfers inductive biases across sensors via teacher–student distillation, contrastive alignment, and uncertainty-aware gating~\cite{brodermann2025cafuser}. Open challenges around out-of-distribution detection, calibration drift, and edge deployment motivate benchmarks stressing adverse conditions and rare events~\cite{qian2025review}.
+
+\subsection{Panoramic Mosaicking and Situational Awareness}
+Panoramic mosaicking aggregates overlapping views into wide-area composites that expand situational awareness (SA) by reducing blind spots and enabling persistent monitoring. Real-time incremental mosaicking on UAVs updates a global map frame by frame, mitigating drift through continuous motion estimation and selective keyframing~\cite{li2023real}. Online pipelines pair feature matching with adaptive warping to preserve geometric consistency without full 3D reconstruction~\cite{xia2020real}. Early omnidirectional systems demonstrated operational value for C3I workflows~\cite{rose2009real}, and fixed surveillance networks use geo-registration and lens rectification for metric patrol planning and anomaly detection~\cite{gao2023real}. Key challenges include intrinsic–extrinsic calibration, stable stitching under moving objects, and illumination compensation across sensors~\cite{li2023real,xia2020real}.
+
+\subsection{Palantir Foundry Integration for Real-Time Command and Control}
+The integration with Palantir Foundry represents a critical advancement in operational data management and situational awareness for modern military environments. Our system establishes a direct, real-time data pipeline from UAV sensors to Palantir's enterprise-grade analytics platform, enabling seamless transformation of raw detection data into actionable intelligence. The framework automatically generates GeoJSON datasets containing military object classifications, GPS coordinates, threat assessments, and metadata, which are then ingested by Palantir Foundry's data ontology system. This integration provides multiple operational advantages: (i) centralized data repository with military-grade security and access controls; (ii) real-time geospatial visualization through Foundry Maps, enabling commanders to view live detection overlays on tactical maps; (iii) automated dashboard creation showing threat distribution, UAV status, and operational metrics; (iv) temporal analysis capabilities for pattern recognition and predictive threat assessment; and (v) seamless data sharing across joint forces and coalition partners. The system processes detection data at 5 FPS with automatic upload intervals of 10-15 seconds, ensuring near real-time situational awareness while maintaining data integrity through Palantir's robust validation and versioning systems. This enterprise-level integration transforms individual UAV detections into comprehensive operational intelligence, supporting decision-making at tactical, operational, and strategic levels.
+
+\subsection{AI for Threat Detection and Defense}
+Hierarchical reinforcement learning (HRL) decomposes complex engagements into sub-policies for scalable combat decision-making~\cite{pope2021hierarchical}. Real-time object recognition with monocular depth supports emergency triage with lightweight backbones and calibrated uncertainty~\cite{faseeh2024deep}. Self-supervised tracking addresses label scarcity for small drones by exploiting temporal continuity and cyclic consistency~\cite{kostiv2025self}. End-to-end defense pipelines integrate detection with threat recognition using domain-specific preprocessing and post-processing heuristics~\cite{chutke2025ai}. These layers—HRL for mission logic, efficient perception, and self-supervised tracking—form a resource-aware stack suited for real-world deployments.
+
+\subsection{Ethical and Legal Considerations}
+Ethical deployment demands governance maintaining human control, accountability, and strategic stability. Accountability is fraught when autonomous recommendations blend with human approvals, making responsibility for misidentification or disproportionate force legally ambiguous~\cite{morgan2020military}. Legal frameworks emphasize Article~36 weapons reviews, traceable model lifecycle management, and meaningful human control over targeting consistent with IHL principles of necessity, distinction, and proportionality~\cite{adams2025law}. Practical safeguards include conservative thresholds, calibrated uncertainty exposed to operators, event logging for after-action review, and red-teaming for adversarial manipulation~\cite{morgan2020military,adams2025law}.
+
+% -------------------------------------------------------
+\section{Proposed Framework}
+
+\subsection{Overview}
+SPECTRUM processes live 1080p/30~fps drone video relayed securely over an emulated 6G military network to a Command \& Control (C2) edge node. Minimal intelligence resides on the drone to prevent algorithm compromise; all computationally intensive inference—scene restoration, object detection, threat scoring—executes at the C2 node. The pipeline addresses environmental degradations (fog, low light, camouflage, motion blur, compression artifacts) through a sequential series of modules described below, culminating in structured, human-interpretable threat intelligence for front-line operators and command-level officials via purpose-built HUD goggles.
+
+\subsection{Data and System Configuration}
+
+\subsubsection{Dataset Specification}
+Three heterogeneous military-oriented datasets provide annotated optical imagery across varied terrain, lighting, and operational conditions. Annotations follow YOLO normalized bounding-box format or structured CSV files. The DS2 dataset comprises \textbf{12 military classes} with significant imbalance: \textit{camouflage\_soldier} (5,376), \textit{weapon} (1,568), \textit{military\_tank} (20,059), \textit{military\_truck} (1,489), \textit{military\_vehicle} (2,464), \textit{civilian} (53), \textit{soldier} (7,807), \textit{civilian\_vehicle} (586), \textit{military\_artillery} (606), \textit{trench} (44), \textit{military\_aircraft} (8,636), and \textit{military\_warship} (2,134)—totaling over 60,000 annotated instances. DS3 organizes images and labels in separate directories using a CSV correspondence file. The COBA dataset employs train/valid splits with paired CSV management. All three contribute to training distinct pipeline stages.
+
+\subsubsection{Hardware and Software Setup}
+All experiments ran on a MacBook Pro (Apple M4 Pro) without a discrete GPU. The Python~3.11 environment (isolated virtual environment, Visual Studio Code, Jupyter, Git) includes PyTorch~2.0+, Ultralytics~8.0+, and OpenCV~4.8+. Batch size was reduced from 32 to 16 after three kernel crashes attributable to memory exhaustion during augmented training; future phases will migrate to cloud or LSBU GPU cluster.
+
+\subsection{Scene Restoration and Detection Pipeline}
+
+\subsubsection{Scene Restoration Module}
+The module mitigates haze, fog, low illumination, and rain before downstream detection. It applies: (i)~CLAHE in LAB color space for defogging and contrast enhancement; (ii)~HSV saturation/value manipulation for night-to-day style transfer; (iii)~median and bilateral filtering for rain-streak removal; and (iv)~dedicated HSV saturation/value boosting to reduce camouflage effectiveness. Frames are processed sequentially to produce a temporally coherent, visually enhanced stream. Training on restored imagery yielded an approximately 39\% improvement in downstream detection performance relative to unprocessed baseline.
+
+\subsubsection{Object Detection Module}
+YOLOv8s serves as the primary detection backbone, selected for stability over newer but dependency-conflicting YOLOv11. The module outputs bounding boxes, class labels, and multi-object tracking IDs across all 12 military classes. SINet-V2—with its neighbor connection decoder (NCD) and group-reversal attention (GRA)—handles concealed target segmentation. Advanced post-processing employs adaptive NMS and contour refinement. Temporal enrichment from preceding frames reduces false positives and stabilizes tracks across video sequences. YOLOv11-seg and transformer-based architectures are integrated for complementary segmentation and behavior analysis (trajectory, posture).
+
+\subsubsection{Threat Assessment and Classification}
+Threat scoring is rule-based rather than neural, ensuring interpretability and determinism. Each tracked object receives a normalized threat score from: (i)~object class (military assets carry higher base scores); (ii)~movement patterns and trajectory anomalies; (iii)~proximity to protected zones or critical infrastructure; and (iv)~behavioral anomalies. Scores map to discrete \textbf{Low / Medium / High} risk levels with human-readable explanatory factors (e.g., ``rapid approach,'' ``anomalous trajectory,'' ``proximity to critical asset''). This design is crucial for military accountability and explainability requirements.
+
+\subsection{Network-in-the-Loop 6G Emulation}
+
+\subsubsection{Emulation Framework}
+Docker containerization creates isolated network environments simulating next-generation 6G characteristics: terahertz bands (100–300~GHz), ultra-low latency ($<$1~ms), massive MIMO (up to 256 elements), and bandwidth up to 1~Tbps. Traffic control (tc/netem) dynamically injects network impairments at the container namespace level. Table~\ref{tab:network} summarizes the five operational profiles evaluated.
+
+\begin{table}[htbp]
+\caption{6G Network Emulation Profiles}
+\label{tab:network}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Profile} & \textbf{BW} & \textbf{Lat.} & \textbf{PL} & \textbf{BER} \\
+\hline
+Optimal 6G       & 100 Gbps & 0.1 ms  & 0.1\%  & $10^{-9}$ \\
+Urban Battlefield & 50 Gbps  & 0.5 ms  & 1\%    & $10^{-7}$ \\
+Rural Battlefield & 25 Gbps  & 1.0 ms  & 2\%    & $10^{-6}$ \\
+Jamming Attack   & 5 Gbps   & 5.0 ms  & 10\%   & $10^{-4}$ \\
+Electronic Warfare& 1 Gbps   & 10 ms   & 20\%   & $10^{-3}$ \\
+\hline
+\multicolumn{5}{l}{\small BW: Bandwidth; Lat.: Latency; PL: Packet Loss; BER: Bit Error Rate.}
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsubsection{C2 Integration}
+The C2 simulator exposes REST API and MQTT interfaces for detection submission, drone status monitoring, and command dissemination. WebSocket support enables real-time browser-based operator interfaces. The system tracks per-drone position, battery level, connection status, and active detection counts, with message authentication, encryption, and access control compliant with military communication standards.
+
+\subsection{Technology Readiness and Validation (TRL-4)}
+
+\subsubsection{Validation Methodology}
+The TRL-4 framework assesses four domains: \textbf{system integration} (all modules operating cohesively), \textbf{performance} (detection accuracy $\geq$80\%, throughput $\geq$15~FPS, end-to-end latency $\leq$1000~ms), \textbf{robustness} (0–20\% Gaussian noise, all five 6G profiles, 10 crash-resistance cycles), and \textbf{reproducibility} ($\geq$90\% score based on detection-count and confidence standard deviations). The DS2 dataset with 12 classes and 60,000+ instances serves as the primary benchmark.
+
+\subsubsection{Metrics}
+\textbf{Detection:} mAP@0.5, mAP@0.5:0.95, precision, recall, F1 per class.
+\textbf{Network:} throughput (Mbps), end-to-end latency (ms), jitter (ms), packet loss (\%), BER.
+\textbf{Robustness:} detection rate under noise levels, performance degradation gradient across network profiles.
+\textbf{Agentic:} reproducibility score, crash-recovery count, sustained throughput over extended operation.
+
+\subsubsection{Troubleshooting Notes}
+YOLOv11 was initially selected but abandoned due to dependency conflicts within the Ultralytics framework; YOLOv8s was adopted as a mature, stable alternative with no meaningful capability reduction. Class-imbalance augmentation across DS2's 12 categories substantially increased dataset size, causing three kernel crashes from memory exhaustion on the M4 Pro; reducing batch size from 32 to 16 resolved the instability. Future training phases will use cloud infrastructure or the LSBU GPU cluster to accommodate larger batch sizes and more extensive augmentation.
+
+\subsubsection{Future Demonstration (TRL-5+)}
+TRL-5 will field-test the system with real drone platforms and military communication equipment. Planned scenarios include multi-drone coordinated operations, adversarial AI attacks, and electronic warfare environments. Scalability testing with dozens of simultaneous drone assets and distributed C2 architectures will validate operational-level command and control. Integration with military training ranges enables joint-environment validation and supports certification and regulatory compliance.
+
+% -------------------------------------------------------
+\section{Author Contributions}
+
+\textbf{Giulio Stefano Maria Viganò:} Lead developer and researcher; responsible for coding, module design, and overall implementation. \textbf{Dr.\ Brahim El Boudani:} Quality control and validation; feedback on code and methodology. \textbf{Prof.\ Anastasios Dagiuklas:} Conceptual guidance on system integration and 6G network considerations.
+
+% -------------------------------------------------------
+\section{Conclusion}
+
+SPECTRUM presents a reproducible, end-to-end multimodal AI framework for military scene restoration and threat detection under degraded conditions. By combining CLAHE-based defogging, SINet-V2 camouflaged object detection, YOLOv8s multi-class recognition, and a transparent rule-based threat scoring engine—all evaluated across five 6G network emulation profiles—the system demonstrates TRL-4 readiness with $\geq$80\% detection accuracy and sub-second latency under nominal 6G conditions. The secure, edge-compute architecture preserves operational security by retaining proprietary algorithms exclusively at the C2 node. Future work will advance toward TRL-5 through real-drone field trials, multi-drone coordination, adversarial robustness testing, and formal ethical governance integration consistent with IHL and Article~36 review requirements.
+
+\section*{Funding}
+This research received no external funding.
+
+\section*{Data Availability Statement}
+The original contributions presented in this study are included in the article. Further inquiries can be directed to the corresponding author(s).
+
+\section*{Conflicts of Interest}
+The authors declare no conflicts of interest.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,411 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00982017027485,
+          40.703341498021636
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001267",
+        "timestamp": "2026-04-04T18:10:24.704964",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "camouflage_soldier",
+        "confidence": 0.8086113118996893,
+        "threat_level": "critical",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00860359065703,
+          40.709330245003635
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001268",
+        "timestamp": "2026-04-04T18:10:24.704977",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "camouflage_soldier",
+        "confidence": 0.8118150542747398,
+        "threat_level": "critical",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01197320617166,
+          40.71177434847411
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001269",
+        "timestamp": "2026-04-04T18:10:24.806216",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.8491330757424544,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0114317510159,
+          40.719748293751614
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001270",
+        "timestamp": "2026-04-04T18:10:24.806228",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_truck",
+        "confidence": 0.7990232916815702,
+        "threat_level": "medium",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01321359671219,
+          40.71810295171744
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001271",
+        "timestamp": "2026-04-04T18:10:24.806232",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_tank",
+        "confidence": 0.7985659078523436,
+        "threat_level": "high",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01535408517593,
+          40.719390446970515
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001272",
+        "timestamp": "2026-04-04T18:10:24.907468",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.7705501871585704,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0154266403229,
+          40.72182262235641
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001273",
+        "timestamp": "2026-04-04T18:10:25.008666",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.7345671367515885,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99772428147192,
+          40.7138191354108
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001274",
+        "timestamp": "2026-04-04T18:10:25.008678",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.7026124350974303,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00939726529907,
+          40.70314503079248
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001275",
+        "timestamp": "2026-04-04T18:10:25.008681",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.8407484818102988,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00660491483632,
+          40.716608672360834
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001276",
+        "timestamp": "2026-04-04T18:10:25.109894",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_tank",
+        "confidence": 0.7218260512085657,
+        "threat_level": "high",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01598520831301,
+          40.70501123616289
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001277",
+        "timestamp": "2026-04-04T18:10:25.109910",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.9238224305126288,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99792006174097,
+          40.70323826066577
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001278",
+        "timestamp": "2026-04-04T18:10:25.211181",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "camouflage_soldier",
+        "confidence": 0.746252083269811,
+        "threat_level": "critical",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99744307299551,
+          40.70722461079502
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001279",
+        "timestamp": "2026-04-04T18:10:25.312062",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_tank",
+        "confidence": 0.7893473028047641,
+        "threat_level": "high",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0101952032409,
+          40.721599692976355
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001280",
+        "timestamp": "2026-04-04T18:10:25.312077",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_truck",
+        "confidence": 0.8953281462533142,
+        "threat_level": "medium",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -73.99930728663784,
+          40.71949781973669
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001281",
+        "timestamp": "2026-04-04T18:10:25.312084",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "soldier",
+        "confidence": 0.7855534623915277,
+        "threat_level": "medium",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00595303917041,
+          40.71728704111002
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001282",
+        "timestamp": "2026-04-04T18:10:25.413280",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_tank",
+        "confidence": 0.7795707932945856,
+        "threat_level": "high",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01018702496168,
+          40.719349439264626
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001283",
+        "timestamp": "2026-04-04T18:10:25.413294",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "camouflage_soldier",
+        "confidence": 0.8599202496153544,
+        "threat_level": "critical",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.0150298594349,
+          40.72120695188209
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001284",
+        "timestamp": "2026-04-04T18:10:25.514575",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "military_tank",
+        "confidence": 0.8984361038741565,
+        "threat_level": "high",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.01414022076743,
+          40.70762401654079
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001285",
+        "timestamp": "2026-04-04T18:10:25.615796",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.7330181222868886,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.00130813365652,
+          40.71878832708774
+        ]
+      },
+      "properties": {
+        "detection_id": "DET_001286",
+        "timestamp": "2026-04-04T18:10:25.615811",
+        "uav_id": "UAV_MILITARY_001",
+        "object_class": "weapon",
+        "confidence": 0.9136009449827623,
+        "threat_level": "low",
+        "source": "military_computer_vision_v1.0",
+        "classification": "NATO_SECRET"
+      }
+    }
+  ],
+  "metadata": {
+    "generated_at": "2026-04-04T18:10:27.333584",
+    "source": "military_computer_vision_system",
+    "version": "1.0",
+    "total_features": 20
+  }
+}
