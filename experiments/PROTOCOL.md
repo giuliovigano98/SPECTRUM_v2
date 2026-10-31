@@ -110,15 +110,17 @@ All operations are in linear light: sRGB → linear (IEC 61966-2-1) → operatio
 - **Grid**: p ∈ {0, 0.1, 0.5, 1, 2, 5, 10, 20}%; seeds 0–4 (`video.mp4`) and 0–2 (VisDrone).
 - **Decoding**: FFmpeg with default error concealment. Decoded frames are mapped to source frames by PTS (relative to the first PTS of the loss-free stream). A source frame that was not decoded is replaced by the last decoded frame (freeze), or by a mid-grey frame if none was decoded before it.
 - **Ablations**: H.264 vs. H.265; GOP 0.5 s vs. 2 s; x264 periodic intra refresh.
-- **Link profiles**: the parameters below are fixed here and taken from the cited sources. P5 is an explicitly synthetic stress test.
+- **Link profiles**: the parameters below are fixed here. Capacity and delay come from the cited sources; loss is cited for P3 and assumed elsewhere. P5 is an explicitly synthetic stress test.
 
-| ID | Link | Uplink capacity | One-way delay | Loss (p, b) | Jitter buffer | Source |
+| ID | Link | Uplink capacity | One-way delay | Loss (p, b) | Jitter buffer | Source (capacity/delay; loss) |
 |---|---|---|---|---|---|---|
-| P1 | Private 5G SA, good coverage | 40 Mbps | 10 ms | 0.1%, 1 | 20 ms | 5G drone UL measurement (Muzaffar et al., DroNet 2020); 3GPP TS 22.125 Table 7.1-1 |
-| P2 | 5G cell edge / contested | 4 Mbps | 25 ms | 1%, 5 | 50 ms | 3GPP TS 22.125 Table 7.1-1 (720p streaming 4 Mbps) |
-| P3 | LEO SATCOM (Starlink-class) | 7 Mbps | 30 ms | 2%, 1 | 80 ms | Kassem et al., IMC 2022; Michel et al., IMC 2022 |
-| P4 | Tactical DIL radio | 1 Mbps | 50 ms | 2%, 5 | 100 ms | DIL tactical-network literature (STANAG 4609 FMV context) |
+| P1 | Private 5G SA, good coverage | 40 Mbps | 10 ms | 0.1%, 1 | 20 ms | 5G drone UL ≈ 39 Mbps (Muzaffar et al., DroNet 2020); loss assumed |
+| P2 | 5G cell edge / contested | 4 Mbps | 25 ms | 1%, 5 | 50 ms | 3GPP TS 22.125 Table 7.1-1 (720p streaming 4 Mbps as minimum service); loss assumed |
+| P3 | LEO SATCOM (Starlink-class) | 7 Mbps | 30 ms | 2%, 1 | 80 ms | UL 6.6–11.3 Mbps median (Kassem et al., IMC 2022); ≈2% upload loss, mostly single-packet (Michel et al., IMC 2022) |
+| P4 | Tactical UHF subnet relay (DIL) | 1 Mbps | 1000 ms | 2%, 5 | 200 ms | UHF relay bursts up to 1.92 Mbps, >1 s delay (DoD CCRP, 18th ICCRTS 2013); loss assumed |
 | P5 | Jammed / EW stress test | 0.25 Mbps | 100 ms | 10% and 20%, 5 | 200 ms | synthetic stress test (no field source) |
+
+Loss parameters marked "assumed" are chosen to bracket conditions typical of each link class. The paper states this explicitly, and the full loss sweep (§5.3 grid) is reported independently of the profiles.
 
 - Per profile: select the highest ladder rung ≤ 80% of capacity; apply the loss.
 - **Latency** = measured encode + serialisation (mean frame bits / capacity) + one-way delay + jitter buffer + measured decode + measured inference + measured server overhead. Measured and modelled terms are reported separately.
