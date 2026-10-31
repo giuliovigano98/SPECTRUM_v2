@@ -25,9 +25,9 @@ TO_YUV = "scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=bicubic,fo
 TO_BGR = "scale=in_range=tv:out_range=pc:in_color_matrix=bt709:flags=bicubic,format=bgr24"
 
 _ENC = {
-    "h264": (["-c:v", "libx264", "-preset", "medium", "-x264-params", "keyint=1:log-level=error"], "h264", "-crf"),
-    "h265": (["-c:v", "libx265", "-preset", "medium", "-x265-params", "keyint=1:log-level=error"], "hevc", "-crf"),
-    "av1": (["-c:v", "libsvtav1", "-preset", "8", "-svtav1-params", "keyint=1"], "obu", "-crf"),
+    "h264": (["-c:v", "libx264", "-threads", "1", "-preset", "medium", "-x264-params", "keyint=1:log-level=error"], "h264", "-crf"),
+    "h265": (["-c:v", "libx265", "-preset", "medium", "-x265-params", "keyint=1:pools=1:frame-threads=1:log-level=error"], "hevc", "-crf"),
+    "av1": (["-c:v", "libsvtav1", "-preset", "8", "-svtav1-params", "keyint=1:lp=1"], "obu", "-crf"),
 }
 
 

@@ -96,6 +96,10 @@ All operations are in linear light: sRGB → linear (IEC 61966-2-1) → operatio
     - SVT-AV1 preset 10, low-delay prediction structure.
   - Targets {4000, 2000, 1000, 500, 250, 125, 64} kbps at native resolution, plus {500, 250, 125, 64} kbps at 540p and 360p (downscaled before encoding; the detector receives the decoded frame).
   - Report the **achieved** bitrate (stream bytes / duration) and encoder speed.
+  - All encoders run single-threaded (x264 `threads=1`, x265 `pools=1:frame-threads=1`, SVT-AV1 `lp=1`), so bitstreams are bit-exact across runs. Encode speeds are therefore single-core figures.
+  - Frames coded at 540p/360p are decoded and resized back to the source resolution (bicubic), so the ground truth is unchanged.
+  - VisDrone-VID: every 5th frame of every test-dev sequence is evaluated (all frames are encoded); the frame rate is taken as 30 fps for bitrate computation.
+  - E2b/E2c encode the elementary stream (no container). E3 uses MPEG-TS.
 - **Semantic payload (E2d)**: bytes per frame of a compact JSON entity list (class, conf with 2 decimals, box, polygon simplified at ε = 1.5 px, ≤ 64 vertices, integer pixel coordinates), raw and gzip-compressed.
 
 ### 5.3 Packet loss (E3)
@@ -104,7 +108,7 @@ All operations are in linear light: sRGB → linear (IEC 61966-2-1) → operatio
   - Bernoulli for b = 1.
   - Gilbert–Elliott for b = 5: P(G→B) = p/(b(1 − p)), P(B→G) = 1/b; all packets in state B are lost.
 - **Grid**: p ∈ {0, 0.1, 0.5, 1, 2, 5, 10, 20}%; seeds 0–4 (`video.mp4`) and 0–2 (VisDrone).
-- **Decoding**: FFmpeg with default error concealment. A frame that cannot be decoded is replaced by the last decoded frame (freeze).
+- **Decoding**: FFmpeg with default error concealment. Decoded frames are mapped to source frames by PTS (relative to the first PTS of the loss-free stream). A source frame that was not decoded is replaced by the last decoded frame (freeze), or by a mid-grey frame if none was decoded before it.
 - **Ablations**: H.264 vs. H.265; GOP 0.5 s vs. 2 s; x264 periodic intra refresh.
 - **Link profiles**: the parameters below are fixed here and taken from the cited sources. P5 is an explicitly synthetic stress test.
 
