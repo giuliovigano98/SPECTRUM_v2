@@ -1,0 +1,191 @@
+[
+  {
+    "name": "camouflage_soldier",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "weapon",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_tank",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_truck",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_vehicle",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "civilian",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "soldier",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "civilian_vehicle",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_artillery",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "trench",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_aircraft",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "military_warship",
+    "attributes": [
+      {
+        "name": "unresolvable",
+        "mutable": true,
+        "input_type": "checkbox",
+        "default_value": "false",
+        "values": [
+          "true",
+          "false"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "ignore",
+    "attributes": []
+  },
+  {
+    "name": "missing_objects",
+    "type": "tag",
+    "attributes": []
+  }
+]

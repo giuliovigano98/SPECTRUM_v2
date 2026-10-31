@@ -34,6 +34,7 @@ class EvalSpec:
     img_dir: Path
     box_label_dir: Path
     segm_label_dir: Path | None = None  # evaluate masks against this GT if given
+    ignore_dir: Path | None = None      # ignore regions (crowd) kept outside the label dirs
     condition: dict = field(default_factory=lambda: {"family": "clean", "level": "none", "arm": "none"})
     transform: Transform | None = None
     image_stems: list[str] | None = None
@@ -145,7 +146,8 @@ def evaluate(spec: EvalSpec, model=None, skip_existing: bool = True) -> dict:
 
     for t in iou_types:
         gt = build_coco_gt(image_refs, spec.box_label_dir if t == "bbox" else spec.segm_label_dir,
-                           kind="box" if t == "bbox" else "segm", names=spec.names)
+                           kind="box" if t == "bbox" else "segm", names=spec.names,
+                           ignore_dir=spec.ignore_dir)
         res = box_res if t == "bbox" else seg_res
         E = cb.run_cocoeval(cb.make_coco(gt), res, iou_type=t)
         curves = cb.extract_curves(E)

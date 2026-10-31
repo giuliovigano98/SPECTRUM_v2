@@ -24,7 +24,7 @@ reason. All results, including negative ones, are reported; nothing is selected 
 - **DS2-R-human** (test subset, 150 images):
   - Selection: classes in ascending order of test-image count; for each class, up to 13 not-yet-selected test images containing it, drawn with seed 0; then filled to 150 with random labelled test images.
   - Masks are corrected by a human annotator in CVAT (protocol: `experiments/annotation/ANNOTATION_PROTOCOL.md`).
-  - The same pass audits all background (empty-label) images of the val and test splits for missing objects.
+  - The same pass audits the 48 background (empty-label) images of the test split for missing objects. Val is not audited: it is used for checkpoint selection and must stay identical across models.
 - **DS3-ext**: external test set. DS3 `test_labels.csv` images minus near-duplicates of DS2-R train (same thresholds as DS2-R).
   - Class mapping: military tank→2, military truck→3, military aircraft→10, military helicopter→10, civilian car→7.
   - Civilian aircraft is kept as an un-evaluated category (predictions on it count as false positives of the predicted class).

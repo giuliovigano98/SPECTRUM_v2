@@ -116,6 +116,11 @@ def child_main(spec_path: str) -> int:
             print(f"[child] resuming from {last_pt}", flush=True)
             YOLO(str(last_pt)).train(resume=True)
             return 0
+        if run_dir.exists() and epochs_done(job["name"]) == 0:
+            # leftover dir from a crash before the first epoch / a FAILED marker: restart in place,
+            # otherwise ultralytics would silently write to runs_v2/<name>2
+            args["exist_ok"] = True
+            (run_dir / "FAILED.txt").unlink(missing_ok=True)
         augs = job.get("augmentations")
         if augs:
             cfg = load_config(CONFIG)

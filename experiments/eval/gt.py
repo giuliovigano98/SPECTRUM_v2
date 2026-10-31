@@ -43,13 +43,26 @@ def poly_area(flat: list[float], h: int, w: int) -> float:
 
 
 def build_coco_gt(images: list[ImageRef], label_dir: Path, kind: str = "box",
-                  names: list[str] = DS2_NAMES) -> dict:
-    """kind='box': rows are ``cls cx cy w h``; kind='segm': rows are ``cls x1 y1 x2 y2 ...`` (normalised)."""
+                  names: list[str] = DS2_NAMES, ignore_dir: Path | None = None) -> dict:
+    """kind='box': rows are ``cls cx cy w h``; kind='segm': rows are ``cls x1 y1 x2 y2 ...`` (normalised).
+
+    ``ignore_dir`` (optional) holds YOLO box rows ``cx cy w h`` or ``<any> cx cy w h`` of ignore
+    regions, kept out of ``label_dir`` so the label folders stay valid for Ultralytics.
+    """
     assert kind in ("box", "segm")
     anns, aid = [], 1
     for im in images:
         W, H = im.width, im.height
-        for r in _parse_rows(label_dir / f"{im.stem}.txt"):
+        rows = _parse_rows(label_dir / f"{im.stem}.txt")
+        if ignore_dir is not None:
+            for r in _parse_rows(ignore_dir / f"{im.stem}.txt"):
+                cx, cy, bw, bh = r[-4:]
+                if kind == "box":
+                    rows.append([IGNORE_CLASS, cx, cy, bw, bh])
+                else:
+                    rows.append([IGNORE_CLASS, cx - bw / 2, cy - bh / 2, cx + bw / 2, cy - bh / 2,
+                                 cx + bw / 2, cy + bh / 2, cx - bw / 2, cy + bh / 2])
+        for r in rows:
             c = int(r[0])
             if kind == "box":
                 cx, cy, bw, bh = r[1] * W, r[2] * H, r[3] * W, r[4] * H
