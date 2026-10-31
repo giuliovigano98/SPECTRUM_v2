@@ -1,0 +1,67 @@
+# Training queue for the SPECTRUM journal revision (executed in order by experiments/train/queue.py).
+# Fair-training protocol (PROTOCOL.md §3): identical data split, COCO-pretrained init, imgsz 640,
+# 20 epochs, batch 16, seed 0, deterministic, Ultralytics defaults otherwise (optimizer='auto'
+# resolves to MuSGD, lr0=0.01, momentum 0.9 for >10k iterations in ultralytics 8.4.183).
+# Any deviation actually applied at run time must be logged in experiments/DEVIATIONS.md.
+
+defaults: &base
+  imgsz: 640
+  epochs: 20
+  batch: 16
+  device: mps
+  seed: 0
+  deterministic: true
+  patience: 100          # > epochs: early stopping disabled
+  workers: 8
+  cache: false
+  optimizer: auto
+  plots: true
+  val: true
+  project: runs_v2
+  exist_ok: false
+
+ds2r_det: &ds2r_det
+  <<: *base
+  data: datasets/DS2R/ds2r.yaml
+
+ds2r_seg: &ds2r_seg
+  <<: *base
+  data: datasets/DS2R_seg/ds2r_seg.yaml
+
+# Fine-tuning arms (M10 control, M11 illumination augmentation): identical except `augmentations`.
+ft: &ft
+  <<: *ds2r_det
+  epochs: 5
+  optimizer: MuSGD
+  lr0: 0.002
+  warmup_epochs: 0.5
+  close_mosaic: 5        # no mosaic during fine-tuning (matches the end of base training)
+
+jobs:
+  # ---- T1 core
+  - {name: DS2R_yolo26s_det, model: weights/yolo26s.pt, <<: *ds2r_det}
+  - {name: DS2R_yolo26s_seg, model: weights/yolo26s-seg.pt, <<: *ds2r_seg}
+  # ---- T2 ablations + public video benchmark
+  - {name: DS2R_yolo26s_det_FTcontrol, model: runs_v2/DS2R_yolo26s_det/weights/best.pt, <<: *ft}
+  - {name: DS2R_yolo26s_det_FTillum, model: runs_v2/DS2R_yolo26s_det/weights/best.pt, <<: *ft,
+     augmentations: illumination_v1}
+  - {name: VisDrone_yolo26s_det, model: weights/yolo26s.pt, <<: *base, data: VisDrone.yaml, epochs: 30}
+  # ---- T3 comparators
+  - {name: DS2R_yolo11s_det, model: weights/yolo11s.pt, <<: *ds2r_det}
+  - {name: DS2R_yolo11s_seg, model: weights/yolo11s-seg.pt, <<: *ds2r_seg}
+  - {name: DS2R_rtdetrl_det, model: weights/rtdetr-l.pt, <<: *ds2r_det,
+     env: {PYTORCH_ENABLE_MPS_FALLBACK: "1"}}
+  # ---- T4 size scaling
+  - {name: DS2R_yolo26n_det, model: weights/yolo26n.pt, <<: *ds2r_det}
+  - {name: DS2R_yolo26n_seg, model: weights/yolo26n-seg.pt, <<: *ds2r_seg}
+  - {name: DS2R_yolo26m_det, model: weights/yolo26m.pt, <<: *ds2r_det}
+  - {name: DS2R_yolo26m_seg, model: weights/yolo26m-seg.pt, <<: *ds2r_seg}
+
+# Named Albumentations pipelines (generic photometric augmentation, deliberately NOT the
+# physically-based corruption model used at test time in E1).
+augmentation_sets:
+  illumination_v1:
+    - {type: RandomGamma, gamma_limit: [40, 250], p: 0.4}
+    - {type: RandomBrightnessContrast, brightness_limit: [-0.5, 0.3], contrast_limit: 0.3, p: 0.4}
+    - {type: ISONoise, color_shift: [0.01, 0.05], intensity: [0.1, 0.8], p: 0.3}
+    - {type: RandomShadow, p: 0.2}
