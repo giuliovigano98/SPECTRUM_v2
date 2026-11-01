@@ -117,8 +117,8 @@ def video_es_bytes(stream: bytes, fmt: str) -> int:
 def _frame_pts(stream: bytes, fmt: str) -> list[int]:
     with tempfile.NamedTemporaryFile(suffix="." + fmt) as f:
         f.write(stream); f.flush()
-        p = subprocess.run(["ffprobe", "-v", "error", "-f", fmt, "-select_streams", "v:0", "-show_entries",
-                            "frame=best_effort_timestamp", "-of", "csv=p=0", f.name], capture_output=True)
+        p = subprocess.run(["ffprobe", "-v", "error", "-threads", "1", "-f", fmt, "-select_streams", "v:0",
+                            "-show_entries", "frame=best_effort_timestamp", "-of", "csv=p=0", f.name], capture_output=True)
     out = []
     for line in p.stdout.decode().split("\n"):
         if not line.strip():
@@ -132,7 +132,9 @@ def _decode_iter(stream: bytes, fmt: str, w: int, h: int):
     """Yield decoded BGR frames (decode order, passthrough timing) at the coded resolution w x h."""
     with tempfile.NamedTemporaryFile(suffix="." + fmt) as f:
         f.write(stream); f.flush()
-        proc = subprocess.Popen(["ffmpeg", "-v", "quiet", "-f", fmt, "-i", f.name, "-fps_mode", "passthrough",
+        # -threads 1: frame-threaded decoding conceals packet loss non-deterministically
+        proc = subprocess.Popen(["ffmpeg", "-v", "quiet", "-threads", "1", "-f", fmt, "-i", f.name,
+                                 "-fps_mode", "passthrough",
                                  "-vf", "scale=in_range=tv:out_range=pc:in_color_matrix=bt709:flags=bicubic,format=bgr24",
                                  "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
         n = w * h * 3
@@ -184,9 +186,29 @@ def run_condition(src: Source, cfg: EncCfg, wanted: set[int], loss_p: float = 0.
                                      "encode_fps": src.n_frames / enc_s, "frozen_frac": 0.0,
                                      "bpp": 8 * es / (src.n_frames * w * h)})
 
+    return transmit_ts(encode_ts(src, cfg), src, cfg, wanted, loss_p, burst, seed)
+
+
+@dataclass
+class EncodedTS:
+    """Loss-free MPEG-TS of one (source, EncCfg); a pure function of both (deterministic encoders)."""
+    ts: bytes
+    enc_s: float
+    pts0: list[int]
+    es_bytes: int
+
+
+def encode_ts(src: Source, cfg: EncCfg) -> EncodedTS:
     ts, enc_s = encode(src, cfg, "ts")
     pts0 = _frame_pts(ts, "mpegts")
     assert len(pts0) == src.n_frames and pts0[0] >= 0, f"loss-free TS decodes {len(pts0)} frames"
+    return EncodedTS(ts, enc_s, pts0, video_es_bytes(ts, "mpegts"))
+
+
+def transmit_ts(enc: EncodedTS, src: Source, cfg: EncCfg, wanted: set[int], loss_p: float = 0.0,
+                burst: float = 1.0, seed: int = 0) -> Transmission:
+    w, h = coded_size(src, cfg)
+    ts, enc_s, pts0 = enc.ts, enc.enc_s, enc.pts0
     ticks = 90000.0 / src.fps
     n_dg = -(-len(ts) // DGRAM)
     lost = loss_mask(n_dg, loss_p, burst, seed)
@@ -212,7 +234,7 @@ def run_condition(src: Source, cfg: EncCfg, wanted: set[int], loss_p: float = 0.
     grey = np.full((src.height, src.width, 3), 128, np.uint8)
     frames = {si: (got[d] if d is not None else grey) for si, d in keep_order.items()}
     frozen = sum(1 for si in wanted if si not in decoded) / max(1, len(wanted))
-    es = video_es_bytes(ts, "mpegts")
+    es = enc.es_bytes
     dur = src.n_frames / src.fps
     return Transmission(frames, {"kbps_achieved": 8 * es / dur / 1000, "ts_kbps": 8 * len(ts) / dur / 1000,
                                  "es_bytes": es, "encode_fps": src.n_frames / enc_s, "frozen_frac": frozen,

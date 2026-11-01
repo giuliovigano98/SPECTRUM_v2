@@ -147,8 +147,17 @@ def tide_errors(gt: dict, results: list[dict], mode: str = "box") -> dict:
     from tidecv import TIDE, Data
     g, p = Data("gt"), Data("pred")
     key = "box" if mode == "box" else "mask"
+
+    def _mask_of(a):
+        seg = a.get("segmentation")
+        if isinstance(seg, list):  # polygon(s) -> RLE; TIDE/pycocotools.iou needs RLE dicts
+            from pycocotools import mask as mask_util
+            im = next(i for i in gt["images"] if i["id"] == a["image_id"])
+            seg = mask_util.merge(mask_util.frPyObjects(seg, im["height"], im["width"]))
+        return seg
+
     for a in gt["annotations"]:
-        payload = {"box": a["bbox"]} if key == "box" else {"mask": a.get("segmentation")}
+        payload = {"box": a["bbox"]} if key == "box" else {"mask": _mask_of(a)}
         if a["iscrowd"]:
             g.add_ignore_region(a["image_id"], a["category_id"], **payload)
         else:

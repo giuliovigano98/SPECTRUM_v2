@@ -5,7 +5,7 @@ import numpy as np
 
 from experiments.common import REPO
 from experiments.compression.stills import luma709, psnr
-from experiments.compression.video import EncCfg, Source, run_condition
+from experiments.compression.video import EncCfg, Source, encode_ts, run_condition, transmit_ts
 from experiments.network.ge_loss import loss_mask, realised_stats
 
 SRC = Source(["-t", "6", "-i", str(REPO / "video.mp4")], 1280, 720, 180, 30.0)
@@ -42,6 +42,19 @@ def test_ts_loss_mapping():
     assert lossy.stats["frozen_frac"] > 0 and 0.12 < lossy.stats["loss_realised"] < 0.3, lossy.stats
     d = np.mean([psnr(luma709(es.frames[i]), luma709(lossy.frames[i])) for i in WANT])
     assert d < np.inf
+
+
+def test_encode_cache_equivalence():
+    """E3 caches one TS per EncCfg: valid only if encoding is bit-exact and transmission is pure."""
+    for cfg in (EncCfg("h264", 1000), EncCfg("h265", 1000), EncCfg("h264", 1000, intra_refresh=True)):
+        a, b = encode_ts(SRC, cfg), encode_ts(SRC, cfg)
+        assert a.ts == b.ts and a.pts0 == b.pts0, cfg
+        fresh = run_condition(SRC, cfg, WANT, loss_p=0.05, burst=5, seed=3, transmit=True)
+        for _ in range(2):  # reuse of the same cached object
+            t = transmit_ts(a, SRC, cfg, WANT, loss_p=0.05, burst=5, seed=3)
+            assert {k: v for k, v in t.stats.items() if k != "encode_fps"} == \
+                   {k: v for k, v in fresh.stats.items() if k != "encode_fps"}, cfg
+            assert all(np.array_equal(t.frames[i], fresh.frames[i]) for i in WANT), cfg
 
 
 if __name__ == "__main__":
