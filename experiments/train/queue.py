@@ -41,9 +41,28 @@ def resolved_jobs(cfg: dict) -> list[dict]:
     return [dict(j) for j in cfg["jobs"]]
 
 
+RUNS = REPO / "runs_v2"
+MIN_FREE_GB = 40      # free space on the system volume (swap lives there) required to start/resume a job
+MAX_RETRIES = 3       # automatic resumes after a signal kill (e.g. macOS memory-pressure SIGKILL)
+
+
 def job_args(job: dict) -> dict:
-    """Keys passed through to YOLO.train(**args), plus name."""
-    return {k: v for k, v in job.items() if k not in SKIP_KEYS} | {"name": job["name"]}
+    """Keys passed through to YOLO.train(**args), plus name. ``project`` is made absolute because
+    ultralytics nests a relative project under runs/<task>/."""
+    a = {k: v for k, v in job.items() if k not in SKIP_KEYS} | {"name": job["name"]}
+    a["project"] = str(RUNS)
+    return a
+
+
+def free_gb(path: str = "/") -> float:
+    st = os.statvfs(path)
+    return st.f_bavail * st.f_frsize / 2**30
+
+
+def wait_for_disk(poll: float = 300.0) -> None:
+    while (f := free_gb()) < MIN_FREE_GB:
+        print(f"[queue] only {f:.1f} GB free on / (< {MIN_FREE_GB}); waiting ...", flush=True)
+        time.sleep(poll)
 
 
 def update_status(name: str, state: str, **kw) -> None:
@@ -82,7 +101,7 @@ def verify_seg_complete() -> bool:
 
 
 def epochs_done(name: str) -> int:
-    f = REPO / "runs_v2" / name / "results.csv"
+    f = RUNS / name / "results.csv"
     if not f.exists():
         return 0
     with open(f) as fh:
@@ -107,14 +126,15 @@ def run_job(job: dict) -> int:
 def child_main(spec_path: str) -> int:
     """Worker: build model + transforms, run one training job."""
     job = json.loads(Path(spec_path).read_text())
-    run_dir = REPO / "runs_v2" / job["name"]
+    run_dir = RUNS / job["name"]
     last_pt = run_dir / "weights" / "last.pt"
     args = job_args(job)
     try:
         from ultralytics import YOLO
         if last_pt.exists() and 0 < epochs_done(job["name"]) < int(args.get("epochs", 100)):
             print(f"[child] resuming from {last_pt}", flush=True)
-            YOLO(str(last_pt)).train(resume=True)
+            # save_dir/workers are resume-overridable in ultralytics; everything else comes from the checkpoint
+            YOLO(str(last_pt)).train(resume=True, save_dir=str(run_dir), workers=args["workers"])
             return 0
         if run_dir.exists() and epochs_done(job["name"]) == 0:
             # leftover dir from a crash before the first epoch / a FAILED marker: restart in place,
@@ -178,14 +198,22 @@ def main() -> None:
         if not model_path.exists():
             print(f"[queue] FAIL {name}: model {model_path} missing (dependency not ready)", flush=True)
             update_status(name, "failed", reason=f"missing model {model_path}", rc=1)
-            run_dir = REPO / "runs_v2" / name
+            run_dir = RUNS / name
             run_dir.mkdir(parents=True, exist_ok=True)
             (run_dir / "FAILED.txt").write_text(f"missing model: {model_path}\n")
             continue
-        update_status(name, "running")
         t0 = time.time()
-        rc = run_job(job)
-        update_status(name, "finished" if rc == 0 else "failed", rc=rc, wall_s=round(time.time() - t0, 1))
+        for attempt in range(MAX_RETRIES + 1):
+            wait_for_disk()
+            update_status(name, "running", attempt=attempt, free_gb=round(free_gb(), 1))
+            rc = run_job(job)
+            # retry only after a signal kill: resumes from last.pt, or restarts in place if no epoch finished
+            if rc >= 0 or attempt == MAX_RETRIES:
+                break
+            print(f"[queue] {name} killed by signal {-rc} after {epochs_done(name)} epochs; resuming "
+                  f"(retry {attempt + 1}/{MAX_RETRIES})", flush=True)
+        update_status(name, "finished" if rc == 0 else "failed", rc=rc, wall_s=round(time.time() - t0, 1),
+                      attempts=attempt + 1)
         print(f"[queue] {name} {'OK' if rc == 0 else f'FAILED rc={rc}'}", flush=True)
 
     update_status("_queue", "done")

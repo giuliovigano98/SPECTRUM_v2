@@ -12,12 +12,12 @@ defaults: &base
   seed: 0
   deterministic: true
   patience: 100          # > epochs: early stopping disabled
-  workers: 8
+  workers: 4             # 8 -> 4 after OS memory kills on 2026-10-31 (DEVIATIONS.md D-train-1)
   cache: false
   optimizer: auto
   plots: true
   val: true
-  project: runs_v2
+  project: runs_v2       # resolved to <repo>/runs_v2 by queue.py (ultralytics nests relative projects)
   exist_ok: false
 
 ds2r_det: &ds2r_det
