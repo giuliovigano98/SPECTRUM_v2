@@ -15,6 +15,8 @@ class Detection:
     threat_level: str = "low"    # low / medium / high / critical
     is_person: bool = False
     thermal_signature: Optional[float] = None  # avg temp proxy, if thermal on
+    polygon: Optional[List[List[int]]] = None  # simplified outline, frame pixels
+    ground_point: Optional[List[float]] = None  # mask centroid (seg), else bbox center
     extra: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -31,5 +33,7 @@ class Detection:
             "threat_level": self.threat_level,
             "is_person": self.is_person,
             "thermal_signature": self.thermal_signature,
+            "ground_point": [round(v, 1) for v in (self.ground_point or self.center)],
+            **({"polygon": self.polygon} if self.polygon is not None else {}),
             **({"extra": self.extra} if self.extra else {}),
         }

@@ -87,6 +87,8 @@ class InferenceConfig:
     model_path: str = field(default_factory=lambda: (
         _env("SPECTRUM_MODEL_PATH", "")
         or _first_existing(
+            "runs_v2/DS2R_yolo26s_seg/weights/best.pt",
+            "runs_v2/DS2R_yolo26s_det/weights/best.pt",
             "runs/DS2_Balanced_Anticamouflage_Optimized/weights/best.pt",
             "runs/DS2_ObjectDetection/weights/best.pt",
             "runs/DS2_ObjectBalanced/weights/best.pt",
@@ -96,9 +98,14 @@ class InferenceConfig:
         or "yolov8n.pt"
     ))
     device: str = _env("SPECTRUM_DEVICE", "cpu")  # "cpu", "mps", "cuda", "0"
-    confidence_threshold: float = _env_float("SPECTRUM_CONF", 0.30)
+    confidence_threshold: float = _env_float("SPECTRUM_CONF", 0.25)
     iou_threshold: float = _env_float("SPECTRUM_IOU", 0.45)
     img_size: int = int(_env("SPECTRUM_IMGSZ", "640"))
+    # Instance-segmentation outlines (YOLO26-seg): emit per-detection polygons.
+    enable_masks: bool = _env_bool("SPECTRUM_MASKS", True)
+    poly_eps_px: float = _env_float("SPECTRUM_POLY_EPS", 1.5)
+    poly_max_vertices: int = int(_env("SPECTRUM_POLY_MAX_VERTS", "48"))
+    max_det: int = int(_env("SPECTRUM_MAX_DET", "300"))
     # Apply the SPECTRUM scene-restoration (CLAHE/decamouflage) preprocessing.
     enable_enhancement: bool = _env_bool("SPECTRUM_ENHANCE", True)
     # Optional thermal/IR fusion (needs a real thermal feed; stubbed for now).

@@ -28,6 +28,40 @@ function isOccluded(e) {
 
 const overlays = document.getElementById("overlays");
 const els = {};
+const polyLayer = document.getElementById("poly-layer");
+const polyEls = {};
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const STROKE = { low: "#1eff9b", medium: "#ffd11e", high: "#ff7a1e", critical: "#ff2e4d" };
+
+function polyPoints(e, frame) {
+  // Scale frame pixels -> window coords, same mapping as screenPos().
+  const [fw, fh] = frame && frame.length === 2 ? frame : [1920, 1080];
+  const sx = window.innerWidth / fw, sy = window.innerHeight / fh;
+  return e.polygon.map(([x, y]) => `${x * sx},${y * sy}`).join(" ");
+}
+
+function renderPolys(entities, frame, seen) {
+  const polySeen = new Set();
+  for (const e of entities) {
+    if (!e.polygon || e.polygon.length < 3) continue;
+    polySeen.add(e.entity_id);
+    let p = polyEls[e.entity_id];
+    if (!p) {
+      p = document.createElementNS(SVG_NS, "polygon");
+      polyLayer.appendChild(p);
+      polyEls[e.entity_id] = p;
+    }
+    const color = STROKE[e.threat_level] || STROKE.low;
+    p.setAttribute("points", polyPoints(e, frame));
+    p.setAttribute("stroke", color);
+    p.setAttribute("fill", color);
+    p.classList.toggle("occluded", isOccluded(e));
+  }
+  for (const id of Object.keys(polyEls)) {
+    if (!polySeen.has(id)) { polyLayer.removeChild(polyEls[id]); delete polyEls[id]; }
+  }
+}
 
 function renderCompass() {
   const ticks = document.getElementById("compass-ticks");
@@ -71,6 +105,7 @@ function render(data) {
   for (const id of Object.keys(els)) {
     if (!seen.has(id)) { overlays.removeChild(els[id]); delete els[id]; }
   }
+  renderPolys(data.entities || [], frame, seen);
 
   const s = data.stats || {};
   document.getElementById("hud-people").textContent = "PEOPLE " + (s.person_count ?? 0);

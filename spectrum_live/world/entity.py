@@ -14,6 +14,8 @@ class Entity:
     threat_level: str = "low"
     is_person: bool = False
     thermal_signature: Optional[float] = None
+    polygon: Optional[List[List[int]]] = None      # simplified mask outline
+    ground_point: Optional[List[float]] = None    # mask centroid (seg) or bbox center
 
     # Geolocation (filled by Geolocator).
     lat: Optional[float] = None
@@ -37,6 +39,11 @@ class Entity:
             "threat_level": self.threat_level,
             "is_person": self.is_person,
             "thermal_signature": self.thermal_signature,
+            "ground_point": [round(float(v), 1) for v in self.ground_point]
+                            if self.ground_point is not None
+                            else [round((self.bbox[0] + self.bbox[2]) / 2, 1),
+                                  round((self.bbox[1] + self.bbox[3]) / 2, 1)],
+            **({"polygon": self.polygon} if self.polygon is not None else {}),
             "lat": self.lat,
             "lon": self.lon,
             "range_m": self.range_m,

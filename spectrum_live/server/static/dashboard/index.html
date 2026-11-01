@@ -23,9 +23,12 @@
 <main id="layout">
   <!-- Left: live drone video with detection overlays -->
   <section id="video-panel" class="panel">
-    <h2>Drone Feed <small>(the "eyes")</small></h2>
+    <h2>Drone Feed <small>(the "eyes")</small>
+      <span id="mode-label"></span>
+      <span id="rate" class="rate"></span></h2>
     <div class="video-wrap">
       <img id="video" src="/video.mjpeg" alt="drone feed" />
+      <canvas id="overlay-canvas"></canvas>
     </div>
   </section>
 

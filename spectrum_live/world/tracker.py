@@ -85,6 +85,8 @@ class EntityTracker:
             threat_level=det.threat_level,
             is_person=det.is_person,
             thermal_signature=det.thermal_signature,
+            polygon=det.polygon,
+            ground_point=det.ground_point,
             first_seen=now,
             last_seen=now,
             age_frames=1,
@@ -97,6 +99,8 @@ class EntityTracker:
         ent.confidence = det.confidence
         ent.threat_level = det.threat_level
         ent.thermal_signature = det.thermal_signature
+        ent.polygon = det.polygon
+        ent.ground_point = det.ground_point
         ent.last_seen = now
         ent.age_frames += 1
         ent.misses = 0

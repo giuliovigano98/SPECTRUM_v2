@@ -5,6 +5,11 @@ This is what enables the HUD "X-ray" overlays: once an entity has a lat/lon and
 a range+bearing, the goggles can draw it as a marker/silhouette even when a wall
 is between the wearer and the target (the drone saw it from above).
 
+For segmentation models the projected image point is the entity's
+``ground_point`` (the centroid of its mask polygon); for plain detectors it
+is the bbox center. Neither is the true ground-contact point under an
+oblique camera; telemetry mode would need a footprint model for that.
+
 Two modes:
 
   * Telemetry mode (accurate): given real drone GPS/altitude/gimbal from the DJI
@@ -30,14 +35,19 @@ class Geolocator:
         self.cfg = cfg
 
     def locate(self, bbox: List[float], frame_w: int, frame_h: int):
+        """Backward-compatible entry: project the bbox center."""
+        cx = (bbox[0] + bbox[2]) / 2.0
+        cy = (bbox[1] + bbox[3]) / 2.0
+        return self.locate_point(cx, cy, frame_w, frame_h)
+
+    def locate_point(self, x: float, y: float, frame_w: int, frame_h: int):
         """
-        Return (lat, lon, range_m, bearing_deg) for a bbox center.
+        Return (lat, lon, range_m, bearing_deg) for an image point.
 
         Static fallback: treat the image center as the drone's nadir (point
         directly below it), convert pixel offset -> meters -> lat/lon offset.
         """
-        cx = (bbox[0] + bbox[2]) / 2.0
-        cy = (bbox[1] + bbox[3]) / 2.0
+        cx, cy = x, y
 
         # Pixel offset from image center.
         dx_px = cx - frame_w / 2.0

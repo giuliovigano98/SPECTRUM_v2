@@ -60,13 +60,19 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
     # -- REST --------------------------------------------------------------
     @app.get("/api/status")
     async def status() -> JSONResponse:
+        engine = runner._engine
         return JSONResponse({
             "status": runner.status,
+            "perf": runner.perf_summary(),
             "config": {
                 "source": cfg.source.kind + ":" + str(cfg.source.uri),
                 "model": cfg.inference.model_path,
+                "model_task": getattr(engine, "task", None),
+                "end2end": getattr(engine, "end2end", None),
                 "device": cfg.inference.device,
                 "thermal": cfg.inference.enable_thermal,
+                "masks": cfg.inference.enable_masks,
+                "stream_video": cfg.server.stream_video,
                 "broadcast_hz": cfg.server.broadcast_hz,
             },
         })
@@ -97,9 +103,7 @@ def create_app(cfg: AppConfig | None = None) -> FastAPI:
         interval = 1.0 / max(1.0, cfg.server.broadcast_hz)
         try:
             while True:
-                payload = runner.world.snapshot()
-                payload["pipeline_state"] = runner.status["state"]
-                await ws.send_text(json.dumps(payload))
+                await ws.send_text(json.dumps(runner.world_payload()))
                 await asyncio.sleep(interval)
         except WebSocketDisconnect:
             return

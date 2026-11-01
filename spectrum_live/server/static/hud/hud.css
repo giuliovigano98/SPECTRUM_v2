@@ -36,6 +36,13 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
 
 #overlays { position: absolute; inset: 0; }
 
+/* Instance-mask outlines behind the markers; same threat colours, dashed
+   when the entity is treated as occluded ("X-ray" style). */
+#poly-layer { position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; }
+#poly-layer polygon { fill-opacity: 0.12; stroke-width: 2; }
+#poly-layer polygon.occluded { stroke-dasharray: 6 4; }
+
 /* Each detected entity = an AR marker. "occluded" ones (behind walls) get a
    dashed "X-ray" style to signal they're not in direct line of sight. */
 .marker { position: absolute; transform: translate(-50%, -50%);

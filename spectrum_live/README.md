@@ -45,15 +45,24 @@ python -m spectrum_live.run_server --source video.mp4
 #   HUD       : http://localhost:8000/hud
 ```
 
-The server auto-selects the DS2-trained military model. That model is
-specialized for military imagery; on ordinary test footage use a generic model
-so you can see the full pipeline light up:
+The server auto-selects the DS2-R-trained **YOLO26s-seg** model
+(`runs_v2/DS2R_yolo26s_seg/weights/best.pt`), then the detection variant, then
+legacy weights. That model is specialized for military imagery; on ordinary
+test footage use a generic COCO model so you can see the full pipeline
+light up:
 
 ```bash
-python -m spectrum_live.run_server --source video.mp4 --model yolov8s.pt
+python -m spectrum_live.run_server --source video.mp4 --model weights/yolo26s-seg.pt
 ```
 
 Apple-Silicon GPU: add `--device mps`.
+
+Segmentation models add per-entity `polygon` outlines and a `ground_point`
+(mask centroid) to the world feed, and the annotated JPEG draws filled
+outlines instead of boxes. Set `SPECTRUM_STREAM_VIDEO=0` to run **outline
+mode**: no video is encoded or streamed; the dashboard draws threat-coloured
+entity outlines client-side from the world feed alone (a much smaller
+payload — compare `world_json_bytes` vs `jpeg_bytes` under `/api/status.perf`).
 
 ---
 
@@ -118,6 +127,8 @@ claims.
       "threat_level": "low",            // low | medium | high | critical
       "is_person": true,
       "thermal_signature": null,        // 0..1 proxy when --thermal on
+      "polygon": [[x, y], ...],         // simplified mask outline (seg models only)
+      "ground_point": [x, y],           // mask centroid for seg, else bbox center
       "lat": 40.7127855, "lon": -74.0061047,
       "range_m": 8.98, "bearing_deg": 259.7,
       "first_seen": 1718459770.1, "last_seen": 1718459772.5, "age_frames": 23
@@ -137,6 +148,18 @@ docker compose -f spectrum_live/docker-compose.yml up --build
 Local-now / cloud-ready: same code, configured entirely via env vars
 (`.env.example`). For NVIDIA GPUs use a CUDA base image + `SPECTRUM_DEVICE=cuda`
 (see comments in `Dockerfile` / `docker-compose.yml`).
+
+Relevant env vars: `SPECTRUM_MODEL_PATH`, `SPECTRUM_DEVICE`, `SPECTRUM_CONF`
+(default 0.25), `SPECTRUM_MASKS` (0 disables polygon output),
+`SPECTRUM_POLY_EPS` / `SPECTRUM_POLY_MAX_VERTS` (outline simplification),
+`SPECTRUM_MAX_DET`, `SPECTRUM_STREAM_VIDEO` (0 = outline mode),
+`SPECTRUM_JPEG_QUALITY`.
+
+`/api/status` additionally reports `perf`: rolling mean/p50/p95 over the last
+300 frames for `enhance_ms`, `model_ms`, `outline_ms`, `ul_pre/inf/post_ms`
+(Ultralytics-internal timings), `world_ms`, `render_ms`, `total_ms`, and the
+payload sizes `jpeg_bytes`, `world_json_bytes`, `world_deflate_bytes`,
+`n_polygon_vertices`.
 
 ---
 

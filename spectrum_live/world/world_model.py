@@ -41,8 +41,12 @@ class WorldModel:
             self._frame_w, self._frame_h = frame_w, frame_h
             entities = self._tracker.update(detections, now)
             for ent in entities:
-                lat, lon, rng, brg = self._geo.locate(ent.bbox, frame_w, frame_h)
-                ent.lat, ent.lon, ent.range_m, ent.bearing_deg = lat, lon, rng, brg
+                if ent.ground_point is not None:
+                    res = self._geo.locate_point(ent.ground_point[0], ent.ground_point[1],
+                                                 frame_w, frame_h)
+                else:
+                    res = self._geo.locate(ent.bbox, frame_w, frame_h)
+                ent.lat, ent.lon, ent.range_m, ent.bearing_deg = res
             self._last_update = now
             self._recompute_stats(entities, now)
 
