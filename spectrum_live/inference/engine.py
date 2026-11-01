@@ -44,9 +44,17 @@ class InferenceEngine:
             self._model_names = {int(k): str(v) for k, v in names.items()}
         self.task = getattr(self._model, "task", "detect")
         self.is_seg = self.task == "segment"
-        # YOLO26 heads carry a one-to-one (NMS-free) branch -> nms=False selects it.
-        head = getattr(getattr(self._model, "model", None), "model", [None])[-1]
-        self.end2end = bool(getattr(head, "one2one_cv2", None) is not None)
+        if str(self.cfg.model_path).endswith(".pt"):
+            # YOLO26 heads carry a one-to-one (NMS-free) branch -> nms=False selects it.
+            head = getattr(getattr(self._model, "model", None), "model", [None])[-1]
+            self.end2end = bool(getattr(head, "one2one_cv2", None) is not None)
+        else:
+            # Exported formats: probe once, then read the backend's head selection.
+            self._model.predict(np.zeros((640, 640, 3), np.uint8),
+                                conf=self.cfg.confidence_threshold, imgsz=640,
+                                device=self.cfg.device, verbose=False)
+            ab = getattr(getattr(self._model, "predictor", None), "model", None)
+            self.end2end = bool(getattr(ab, "end2end", False))
         self.last_timing: dict = {}
         logger.info("Model loaded with %d classes (task=%s, end2end=%s)",
                     len(self._model_names), self.task, self.end2end)

@@ -136,6 +136,26 @@ def test_pipeline():
         r.stop()
 
 
+def test_onnx_end2end():
+    import os
+    import shutil
+    import tempfile
+    from ultralytics import YOLO
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(REPO / "weights/yolo26s.pt", f"{d}/y26.pt")
+        shutil.copy(REPO / "weights/yolo11s.pt", f"{d}/y11.pt")
+        YOLO(f"{d}/y26.pt").export(format="onnx", imgsz=640, device="cpu", verbose=False)
+        os.replace(f"{d}/y26.onnx", f"{d}/y26_default.onnx")
+        YOLO(f"{d}/y26.pt").export(format="onnx", imgsz=640, device="cpu",
+                                   verbose=False, nms=False)
+        os.replace(f"{d}/y26.onnx", f"{d}/y26_e2e.onnx")
+        YOLO(f"{d}/y11.pt").export(format="onnx", imgsz=640, device="cpu", verbose=False)
+
+        assert _engine(f"{d}/y26_e2e.onnx").end2end is True            # NMS-free export
+        assert _engine(f"{d}/y26_default.onnx").end2end is False       # runtime NMS
+        assert _engine(f"{d}/y11.onnx").end2end is False
+
+
 def test_status_endpoint():
     try:
         from fastapi.testclient import TestClient  # noqa: F401

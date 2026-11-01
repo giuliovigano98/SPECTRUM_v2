@@ -48,6 +48,8 @@ class EvalSpec:
     n_boot: int = cb.N_BOOT
     workers: int = 1                   # >1: threaded prefetch of load+transform (transform must be thread-safe)
     extra_rows: Callable[[], list[dict]] | None = None  # condition-specific rows (e.g. bpp), called after inference
+    # (pred, h, w) -> replacement polygon list; applied to masks only (E4 outline compression)
+    poly_transform: Callable[..., list] | None = None
 
 
 def _image_refs(spec: EvalSpec) -> list[tuple[int, str, Path]]:
@@ -134,6 +136,9 @@ def evaluate(spec: EvalSpec, model=None, skip_existing: bool = True) -> dict:
                                              with_masks="segm" in iou_types, nms_mode=spec.nms_mode)):
         h, w = sizes[i]
         box_res += to_coco_results(i, pred, h, w, segm=False)
+        if spec.poly_transform is not None and pred.polygons is not None:
+            pred.polygons = spec.poly_transform(pred, h, w)
+            assert len(pred.polygons) == len(pred.scores)
         if "segm" in iou_types:
             seg_res += to_coco_results(i, pred, h, w, segm=True)
     infer_s = time.time() - t0

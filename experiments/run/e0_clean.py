@@ -61,9 +61,9 @@ def main():
         print(f"[{mid}] test clean {out_test.get('bbox', {}).get('stats', {})}")
 
         # (d) YOLO26 NMS-mode reference row
-        if e["arch"] == "yolo26":
+        if e["arch"] == "yolo26":  # fresh object: the head mode is fixed at a model's first predict
             spec.nms_mode = True
-            evaluate(spec, model=model)
+            evaluate(spec, model=common.load_eval_model(e))
             spec.nms_mode = False
 
         # (c) seg models: DS2-R-human mask eval

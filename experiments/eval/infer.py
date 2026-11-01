@@ -67,7 +67,12 @@ def predict(model, images: Iterable[np.ndarray], arch: str, device: str = "mps",
     buf: list[np.ndarray] = []
 
     def flush():
-        for r in model.predict(buf, batch=len(buf), **kw):
+        results = list(model.predict(buf, batch=len(buf), **kw))
+        if arch == "yolo26":  # ultralytics keeps the head chosen at a model object's first predict
+            got = bool(getattr(model.predictor.model, "end2end", False))
+            assert got == (not nms_mode), (f"YOLO26 head mismatch: end2end={got}, nms_mode={nms_mode}; "
+                                           "use a fresh model object per head mode")
+        for r in results:
             b = r.boxes
             p = Pred(boxes=b.xyxy.cpu().numpy().astype(np.float32),
                      scores=b.conf.cpu().numpy().astype(np.float32),

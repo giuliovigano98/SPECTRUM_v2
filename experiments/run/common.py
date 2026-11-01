@@ -81,7 +81,10 @@ def select_models(coverage_key: str, args) -> list[dict]:
     """Catalog entries for a coverage list, filtered by --models and to weights on disk."""
     cat = load_catalog()
     ov = _overrides(args)
-    keys = [k.strip() for k in args.models.split(",")] if args.models else cat["coverage"][coverage_key]
+    keys = cat["coverage"][coverage_key]
+    if args.models:  # --models filters the coverage list, it does not extend it
+        want = {k.strip() for k in args.models.split(",")}
+        keys = [k for k in keys if k in want]
     out = []
     for k in keys:
         e = dict(cat["models"][k])

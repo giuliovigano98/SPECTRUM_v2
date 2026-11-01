@@ -37,7 +37,10 @@ It is written only through `experiments/eval/registry.py` (called by
 - TIDE: `TIDE_Cls`, `TIDE_Loc`, `TIDE_Both`, `TIDE_Dupe`, `TIDE_Bkg`, `TIDE_Miss`, `TIDE_FalsePos`, `TIDE_FalseNeg`.
 - Runtime: `infer_wall_s` (whole evaluation; *not* a latency metric, see latency rows).
 - Condition-specific rows written by the runners: `bpp`, `CR`, `kbps_achieved`, `psnr_y`, `psnr_rgb`, `ssim_y`, `encode_fps`, `loss_realised`, `burst_realised`, `frozen_frac`, `payload_bytes_per_frame`, `payload_gzip_bytes_per_frame`.
-- Latency rows (`condition_family = latency`): `latency_ms_median`, `latency_ms_p95`, `latency_ms_p99`, `throughput_fps`, `peak_mem_mb`.
+- Latency rows (`condition_family = latency`, `iou_type = latency`, `condition_level` = backend): `latency_ms_median`, `latency_ms_p95`, `latency_ms_p99`, `latency_ms_mean`, `throughput_fps`, `peak_mem_mb`, `mps_driver_peak_mb` (MPS only), `detections_per_frame`, `load1_before/after`, `cpu_speed_limit_before/after`, `n_warmup`, `n_timed`.
+- Outline compression rows (`condition_family = outline`, E4): `payload_bytes_per_frame`, `payload_deflate_bytes_per_frame`, `vertices_per_instance`, `instances_per_frame@0.25`, `jpeg_q70_bytes_per_frame`, `outline_CR_vs_jpeg_q70`.
+- Live pipeline rows (`condition_family = live`, E4): `<stage>_{mean,p50,p95}` for each key of `PipelineRunner.perf_summary()`.
+- Exported models use `model_id = <base id>@<format>-<precision>` (e.g. `DS2R_yolo26s_seg@coreml-w8a16`) and get their own `models.csv` row.
 
 ## Validation
 `python -m experiments.eval.validate_registry` checks the schema, that every planned
