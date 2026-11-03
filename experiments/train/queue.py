@@ -123,6 +123,21 @@ def run_job(job: dict) -> int:
     return rc
 
 
+def release_mps(_trainer=None) -> None:
+    """Return cached MPS allocator blocks to the OS. Numerically inert: frees only unused cache."""
+    import gc
+    import torch
+    gc.collect()
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
+
+
+def with_mps_release(model):
+    for event in ("on_train_epoch_end", "on_fit_epoch_end"):
+        model.add_callback(event, release_mps)
+    return model
+
+
 def child_main(spec_path: str) -> int:
     """Worker: build model + transforms, run one training job."""
     job = json.loads(Path(spec_path).read_text())
@@ -134,7 +149,7 @@ def child_main(spec_path: str) -> int:
         if last_pt.exists() and 0 < epochs_done(job["name"]) < int(args.get("epochs", 100)):
             print(f"[child] resuming from {last_pt}", flush=True)
             # save_dir/workers are resume-overridable in ultralytics; everything else comes from the checkpoint
-            YOLO(str(last_pt)).train(resume=True, save_dir=str(run_dir), workers=args["workers"])
+            with_mps_release(YOLO(str(last_pt))).train(resume=True, save_dir=str(run_dir), workers=args["workers"])
             return 0
         if run_dir.exists() and epochs_done(job["name"]) == 0:
             # leftover dir from a crash before the first epoch / a FAILED marker: restart in place,
@@ -149,7 +164,7 @@ def child_main(spec_path: str) -> int:
             transforms = [getattr(A, s.pop("type"))(**s) for s in (dict(x) for x in specs)]
             args["augmentations"] = transforms
             print(f"[child] custom augmentations applied: {[type(t).__name__ for t in transforms]}", flush=True)
-        YOLO(job["model"]).train(**args)
+        with_mps_release(YOLO(job["model"])).train(**args)
         return 0
     except Exception:
         (run_dir).mkdir(parents=True, exist_ok=True)
