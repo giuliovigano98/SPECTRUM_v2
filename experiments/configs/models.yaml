@@ -1,0 +1,29 @@
+# Model catalog (PROTOCOL.md §3). Paths are relative to the repo root.
+# task: det | seg.  train: dataset the model was trained on.
+models:
+  M1:  {id: DS2R_yolo26n_det,  path: runs_v2/DS2R_yolo26n_det/weights/best.pt,  arch: yolo26, task: det, size: n, train: DS2R}
+  M2:  {id: DS2R_yolo26s_det,  path: runs_v2/DS2R_yolo26s_det/weights/best.pt,  arch: yolo26, task: det, size: s, train: DS2R}
+  M3:  {id: DS2R_yolo26m_det,  path: runs_v2/DS2R_yolo26m_det/weights/best.pt,  arch: yolo26, task: det, size: m, train: DS2R}
+  M4:  {id: DS2R_yolo26n_seg,  path: runs_v2/DS2R_yolo26n_seg/weights/best.pt,  arch: yolo26, task: seg, size: n, train: DS2R-seg}
+  M5:  {id: DS2R_yolo26s_seg,  path: runs_v2/DS2R_yolo26s_seg/weights/best.pt,  arch: yolo26, task: seg, size: s, train: DS2R-seg}
+  M6:  {id: DS2R_yolo26m_seg,  path: runs_v2/DS2R_yolo26m_seg/weights/best.pt,  arch: yolo26, task: seg, size: m, train: DS2R-seg}
+  M7:  {id: DS2R_yolo11s_det,  path: runs_v2/DS2R_yolo11s_det/weights/best.pt,  arch: yolo11, task: det, size: s, train: DS2R}
+  M8:  {id: DS2R_yolo11s_seg,  path: runs_v2/DS2R_yolo11s_seg/weights/best.pt,  arch: yolo11, task: seg, size: s, train: DS2R-seg}
+  M9:  {id: DS2R_rtdetrl_det,  path: runs_v2/DS2R_rtdetrl_det/weights/best.pt,  arch: rtdetr, task: det, size: l, train: DS2R}
+  M10: {id: DS2R_yolo26s_det_FTcontrol, path: runs_v2/DS2R_yolo26s_det_FTcontrol/weights/best.pt, arch: yolo26, task: det, size: s, train: DS2R}
+  M11: {id: DS2R_yolo26s_det_FTillum,   path: runs_v2/DS2R_yolo26s_det_FTillum/weights/best.pt,   arch: yolo26, task: det, size: s, train: DS2R}
+  M12: {id: VisDrone_yolo26s_det, path: runs_v2/VisDrone_yolo26s_det/weights/best.pt, arch: yolo26, task: det, size: s, train: VisDrone-DET}
+
+# Experiment coverage (PROTOCOL.md §5)
+coverage:
+  e0_clean: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]
+  e0_ds3: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]
+  e1_all_arms: [M2, M5]
+  e1_none: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]
+  e2a: [M1, M2, M3, M4, M5, M6, M7, M8, M9]
+  e2b: [M2, M5, M7, M9]
+  e3: [M2, M5]
+  e4_export: [M1, M2, M3, M4, M5, M6]
+  e4_latency: [M1, M2, M3, M4, M5, M6, M7, M8, M9]
+  e4_outline: [M4, M5, M6]
+  e4_live: [M2, M5]

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>SPECTRUM HUD</title>
+<link rel="stylesheet" href="/static/hud/hud.css" />
+</head>
+<body>
+<!--
+  Reference HUD client for head-up-display goggles.
+
+  This is a "decide-later" portable web HUD: it renders on any browser/WebXR
+  headset or phone. It consumes the SAME /ws/world feed as the operator
+  dashboard, so it shows geolocated entities as overlays — INCLUDING ones
+  hidden behind walls (the drone saw them from above). That is the deliverable
+  "see-through" effect: geolocated AR overlays, not literal X-ray vision.
+
+  To target a specific headset later, build a native client against the
+  documented /ws/world JSON schema (see README) and reuse this layout.
+-->
+<div id="hud">
+  <!-- crosshair / reticle -->
+  <div id="reticle"></div>
+
+  <!-- top status strip -->
+  <div id="hud-top">
+    <span id="hud-state">LINK…</span>
+    <span id="hud-people">PEOPLE 0</span>
+    <span id="hud-threat">THREAT 0</span>
+  </div>
+
+  <!-- compass bar -->
+  <div id="compass"><div id="compass-ticks"></div></div>
+
+  <!-- entity polygon outlines (segmentation models) -->
+  <svg id="poly-layer"></svg>
+
+  <!-- entity overlays drawn here -->
+  <div id="overlays"></div>
+
+  <!-- bottom alert log -->
+  <div id="hud-alerts"></div>
+</div>
+<script src="/static/hud/hud.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SPECTRUM Live — Operator Command</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="/static/dashboard/dashboard.css" />
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">SPECTRUM&nbsp;<span>LIVE</span></div>
+  <div class="status">
+    <span class="dot" id="conn-dot"></span>
+    <span id="pipeline-state">connecting…</span>
+    <span class="sep">|</span>
+    <span id="fps">-- FPS</span>
+    <span class="sep">|</span>
+    <span id="source">source: --</span>
+  </div>
+</header>
+
+<main id="layout">
+  <!-- Left: live drone video with detection overlays -->
+  <section id="video-panel" class="panel">
+    <h2>Drone Feed <small>(the "eyes")</small>
+      <span id="mode-label"></span>
+      <span id="rate" class="rate"></span></h2>
+    <div class="video-wrap">
+      <img id="video" src="/video.mjpeg" alt="drone feed" />
+      <canvas id="overlay-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- Center: tactical map (who / what / where) -->
+  <section id="map-panel" class="panel">
+    <h2>Tactical Map</h2>
+    <div id="map"></div>
+  </section>
+
+  <!-- Right: entity list + stats -->
+  <aside id="side-panel" class="panel">
+    <h2>Entities</h2>
+    <div id="stats">
+      <div class="stat"><span class="k">Tracked</span><span class="v" id="stat-total">0</span></div>
+      <div class="stat"><span class="k">People</span><span class="v" id="stat-people">0</span></div>
+      <div class="stat threat"><span class="k">High threat</span><span class="v" id="stat-threat">0</span></div>
+    </div>
+    <ul id="entity-list"></ul>
+  </aside>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/dashboard/dashboard.js"></script>
+</body>
+</html>

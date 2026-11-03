@@ -1,0 +1,67 @@
+:root {
+  --hud: #25ffd0;
+  --low: #1eff9b;
+  --medium: #ffd11e;
+  --high: #ff7a1e;
+  --critical: #ff2e4d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+  font: 14px/1.3 "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+
+/* On a real optical see-through HUD the background is transparent; black here
+   for a phone/monitor preview. Set body background transparent for AR glass. */
+#hud { position: fixed; inset: 0; color: var(--hud);
+  text-shadow: 0 0 6px rgba(37,255,208,0.6); user-select: none; }
+
+#reticle { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px;
+  margin: -13px 0 0 -13px; border: 1px solid var(--hud); border-radius: 50%;
+  opacity: 0.5; }
+#reticle::after { content: ""; position: absolute; top: 50%; left: 50%;
+  width: 2px; height: 2px; background: var(--hud); }
+
+#hud-top { position: absolute; top: 14px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 28px; letter-spacing: 2px;
+  font-size: 13px; }
+#hud-state { color: var(--critical); }
+#hud-state.ok { color: var(--low); }
+
+#compass { position: absolute; top: 40px; left: 10%; right: 10%; height: 22px;
+  border-top: 1px solid rgba(37,255,208,0.4); overflow: hidden; }
+#compass-ticks { position: relative; height: 100%; }
+.tick { position: absolute; top: 0; transform: translateX(-50%);
+  font-size: 11px; opacity: 0.8; }
+.tick::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px;
+  height: 6px; background: var(--hud); }
+
+#overlays { position: absolute; inset: 0; }
+
+/* Instance-mask outlines behind the markers; same threat colours, dashed
+   when the entity is treated as occluded ("X-ray" style). */
+#poly-layer { position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; }
+#poly-layer polygon { fill-opacity: 0.12; stroke-width: 2; }
+#poly-layer polygon.occluded { stroke-dasharray: 6 4; }
+
+/* Each detected entity = an AR marker. "occluded" ones (behind walls) get a
+   dashed "X-ray" style to signal they're not in direct line of sight. */
+.marker { position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.marker .box { width: 54px; height: 54px; border: 2px solid var(--hud);
+  border-radius: 4px; position: relative; }
+.marker.person .box { border-radius: 27px 27px 8px 8px; }
+.marker.occluded .box { border-style: dashed; opacity: 0.85; }
+.marker .label { margin-top: 4px; font-size: 11px; white-space: nowrap;
+  background: rgba(0,0,0,0.35); padding: 1px 5px; border-radius: 3px; }
+.marker .rng { font-size: 10px; opacity: 0.85; }
+.marker.low .box { border-color: var(--low); }
+.marker.medium .box { border-color: var(--medium); color: var(--medium); }
+.marker.high .box { border-color: var(--high); color: var(--high); }
+.marker.critical .box { border-color: var(--critical); color: var(--critical);
+  animation: blink 0.7s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+
+#hud-alerts { position: absolute; bottom: 16px; left: 16px; right: 16px;
+  display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.alert { font-size: 12px; letter-spacing: 1px; color: var(--critical);
+  text-shadow: 0 0 8px rgba(255,46,77,0.8); }

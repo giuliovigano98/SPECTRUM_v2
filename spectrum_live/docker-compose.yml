@@ -1,0 +1,38 @@
+# SPECTRUM Live — deployment stack.
+#
+#   docker compose up --build
+#
+# Server: ingests a drone RTMP/RTSP stream, runs detection, serves the
+# operator dashboard (/) and HUD (/hud) on port 8000.
+#
+# To make drones push to THIS host over RTMP, run an RTMP ingest (the
+# commented `rtmp` service below uses nginx-rtmp); point the drone/controller
+# at rtmp://<host>:1935/live/drone1 and set SPECTRUM_SOURCE_URI accordingly.
+
+services:
+  spectrum-live:
+    build:
+      context: ..
+      dockerfile: spectrum_live/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      SPECTRUM_SOURCE_KIND: ${SPECTRUM_SOURCE_KIND:-file}
+      SPECTRUM_SOURCE_URI: ${SPECTRUM_SOURCE_URI:-video.mp4}
+      SPECTRUM_DEVICE: ${SPECTRUM_DEVICE:-cpu}
+      SPECTRUM_BROADCAST_HZ: ${SPECTRUM_BROADCAST_HZ:-10}
+    volumes:
+      # Mount a video file for demo, or remove when using a live stream.
+      - ../video.mp4:/app/video.mp4:ro
+    restart: unless-stopped
+    # For NVIDIA GPU (with nvidia-container-toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ capabilities: ["gpu"] }]
+
+  # Optional RTMP ingest endpoint for drones to push to.
+  # rtmp:
+  #   image: tiangolo/nginx-rtmp
+  #   ports:
+  #     - "1935:1935"

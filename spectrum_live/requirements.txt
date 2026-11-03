@@ -1,0 +1,6 @@
+# SPECTRUM Live — real-time server requirements (in addition to the base
+# project requirements.txt which provides torch / ultralytics / opencv).
+fastapi>=0.110
+uvicorn[standard]>=0.27
+websockets>=12.0
+python-multipart>=0.0.9
