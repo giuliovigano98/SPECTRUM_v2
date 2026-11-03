@@ -33,3 +33,6 @@ curl -s http://localhost:8000/api/world   # live tracked + geolocated entities
 - DS2 dataset: 12 military classes (see `DS2/military_dataset.yaml`).
 - "See-through-walls" = geolocated AR overlay UX, NOT literal X-ray. Keep claims honest.
 - Existing Palantir bridge (mock/real) is in `spectrum_palantir_bridge.py`.
+
+## Git
+- Commit messages: no "Generated with Devin" line and no `Co-Authored-By` trailer (user preference).
