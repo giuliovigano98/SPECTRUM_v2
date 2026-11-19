@@ -1,8 +1,8 @@
 """E2a: still-image codec conditions on DS2-R test (PROTOCOL §5.2, coverage e2a).
 
 CodecTransform (lead-authored) records rate/distortion per image; its summary is
-attached via ``extra_rows``. Deterministic codecs are recomputed per model --
-simple and cheap relative to inference.
+attached via ``extra_rows``. Video-codec bitstreams are bit-exact and cached on
+disk (``experiments/work/e2a_bitstreams``), so later models only decode.
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def main():
                             condition={"family": c["family"], "level": c["level"], "arm": "none",
                                        "codec": c["codec"], "param": c["param"]},
                             transform=t, image_stems=stems, purpose="E2a: still codec",
-                            device=args.device, batch=args.batch, workers=6,
+                            device=args.device, batch=args.batch, workers=12,
                             extra_rows=lambda t=t: common.numeric_rows(t.summary()))
             t0 = time.time()
             r = evaluate(spec, model=model)

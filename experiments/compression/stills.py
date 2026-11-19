@@ -9,13 +9,19 @@ for JPEG on the complete file.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
 import subprocess
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import cv2
 import numpy as np
+
+from experiments.common import WORK
 
 JPEG_Q = [95, 90, 80, 70, 60, 50, 40, 30, 20, 10, 5]
 X26X_CRF = [18, 23, 28, 33, 38, 43, 48, 51]
@@ -51,6 +57,39 @@ def _run(cmd: list[str], data: bytes) -> bytes:
     return p.stdout
 
 
+BITSTREAM_CACHE = WORK / "e2a_bitstreams"
+
+
+def _cache_key(codec: str, param: int, argv: list[str], padded: np.ndarray) -> str:
+    h = hashlib.sha256()
+    h.update(codec.encode())
+    h.update(str(param).encode())
+    h.update(json.dumps(argv).encode())
+    h.update(np.asarray(padded.shape).tobytes())
+    h.update(padded.tobytes())
+    return h.hexdigest()[:32]
+
+
+def _encode_cached(codec: str, param: int, argv: list[str], padded: np.ndarray) -> tuple[bytes, float]:
+    """Encode to an elementary stream, or reuse the cached one (encoders are
+    bit-exact; the sidecar keeps the original measured encode seconds)."""
+    cdir = BITSTREAM_CACHE / codec
+    key = _cache_key(codec, param, argv, padded)
+    bin_p, json_p = cdir / f"{key}.bin", cdir / f"{key}.json"
+    if bin_p.exists() and json_p.exists():
+        return bin_p.read_bytes(), float(json.loads(json_p.read_text())["enc_s"])
+    t0 = time.perf_counter()
+    stream = _run(argv, padded.tobytes())
+    enc_s = time.perf_counter() - t0
+    cdir.mkdir(parents=True, exist_ok=True)
+    tmp_b, tmp_j = cdir / f"{key}.bin.tmp.{os.getpid()}", cdir / f"{key}.json.tmp.{os.getpid()}"
+    tmp_b.write_bytes(stream)
+    os.replace(tmp_b, bin_p)
+    tmp_j.write_text(json.dumps({"enc_s": enc_s}))
+    os.replace(tmp_j, json_p)
+    return stream, enc_s
+
+
 def encode_decode(bgr: np.ndarray, codec: str, param: int) -> tuple[np.ndarray, int, float]:
     """Return (decoded BGR of the same size, compressed bytes, encode seconds)."""
     h, w = bgr.shape[:2]
@@ -65,10 +104,9 @@ def encode_decode(bgr: np.ndarray, codec: str, param: int) -> tuple[np.ndarray, 
     args, fmt, qflag = _ENC[codec]
     padded = np.ascontiguousarray(_pad_even(bgr))
     H, W = padded.shape[:2]
-    t0 = time.perf_counter()
-    stream = _run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-i", "-",
-                   "-frames:v", "1", "-vf", TO_YUV, *args, qflag, str(param), "-f", fmt, "-"], padded.tobytes())
-    enc_s = time.perf_counter() - t0
+    argv = ["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-i", "-",
+            "-frames:v", "1", "-vf", TO_YUV, *args, qflag, str(param), "-f", fmt, "-"]
+    stream, enc_s = _encode_cached(codec, param, argv, padded)
     raw = _run(["ffmpeg", "-v", "error", "-f", fmt, "-i", "-", "-frames:v", "1", "-vf", TO_BGR,
                 "-f", "rawvideo", "-"], stream)
     assert len(raw) == H * W * 3, f"decoded size mismatch ({len(raw)} vs {H * W * 3})"
