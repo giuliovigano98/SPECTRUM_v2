@@ -82,7 +82,8 @@ def _encode_cached(codec: str, param: int, argv: list[str], padded: np.ndarray) 
     stream = _run(argv, padded.tobytes())
     enc_s = time.perf_counter() - t0
     cdir.mkdir(parents=True, exist_ok=True)
-    tmp_b, tmp_j = cdir / f"{key}.bin.tmp.{os.getpid()}", cdir / f"{key}.json.tmp.{os.getpid()}"
+    tag = f"{os.getpid()}.{threading.get_ident()}"  # unique per thread: identical images may race
+    tmp_b, tmp_j = cdir / f"{key}.bin.tmp.{tag}", cdir / f"{key}.json.tmp.{tag}"
     tmp_b.write_bytes(stream)
     os.replace(tmp_b, bin_p)
     tmp_j.write_text(json.dumps({"enc_s": enc_s}))
