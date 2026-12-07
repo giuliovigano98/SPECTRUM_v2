@@ -12,7 +12,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "weapon",
@@ -27,7 +28,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_tank",
@@ -42,7 +44,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_truck",
@@ -57,7 +60,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_vehicle",
@@ -72,7 +76,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "civilian",
@@ -87,7 +92,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "soldier",
@@ -102,7 +108,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "civilian_vehicle",
@@ -117,7 +124,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_artillery",
@@ -132,7 +140,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "trench",
@@ -147,7 +156,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_aircraft",
@@ -162,7 +172,8 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "military_warship",
@@ -177,11 +188,13 @@
           "false"
         ]
       }
-    ]
+    ],
+    "type": "any"
   },
   {
     "name": "ignore",
-    "attributes": []
+    "attributes": [],
+    "type": "any"
   },
   {
     "name": "missing_objects",

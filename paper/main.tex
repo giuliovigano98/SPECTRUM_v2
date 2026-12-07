@@ -1,0 +1,427 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage{url}
+\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
+
+\title{SPECTRUM: How Much Bandwidth Does Battlefield Computer Vision Need?\\
+A Frozen-Protocol Evaluation of Detection and Segmentation Under\\
+Lighting, Compression and Packet Loss}
+
+\author{Giulio~Stefano~Maria~Vigan\`o,~\IEEEmembership{}
+        Brahim~El~Boudani,
+        and~Anastasios~Dagiuklas%
+\thanks{G.~S.~M.~Vigan\`o, B.~El~Boudani and A.~Dagiuklas are with the Department of
+Computer Science, London South Bank University, London, UK
+(e-mail: giuliosmvigano@gmail.com; elboudani@lsbu.ac.uk; tdagiuklas@lsbu.ac.uk).}%
+\thanks{Code, metrics registry and evaluation protocol:
+\protect\url{https://github.com/} [DOI to be assigned on release].}}
+
+\markboth{Manuscript under review, December~2026}%
+{Vigan\`o \MakeLowercase{\textit{et al.}}: SPECTRUM}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Military camera networks send imagery over contested, bandwidth-limited links, yet
+detector papers almost never say \emph{how many bits the model actually needs to see}.
+We present SPECTRUM, a frozen-protocol study that trains eleven detection and
+segmentation models on a leakage-free re-split of the DS2 military dataset and measures
+their accuracy end-to-end across the conditions a tactical link imposes: adverse
+lighting, still-image and video compression, and packet loss on MPEG-TS transport.
+Every metric is recorded with provenance in an append-only registry (2{,}800+
+evaluations, 500{,}000+ metric rows), with human-verified ground truth on a 150-image
+test subset, a 249-frame annotated video, and paired bootstrap statistics.
+
+Three findings stand out. \emph{(i)} Rate--accuracy is a knee, not a slope: AP holds to
+$\sim$0.3--0.5~bpp and collapses below $\sim$0.2~bpp; AV1 preserves detector accuracy at
+roughly $3$--$4\times$ lower bitrate than JPEG and $2\times$ lower than H.264.
+\emph{(ii)} Against common intuition, \emph{bursty} packet loss degrades detection less
+than random loss at the same rate (AP$_{50}$ 0.42 vs.\ 0.22 at $p{=}0.2$), because damage
+concentrates in fewer GOPs; and H.264 is markedly more error-resilient than H.265.
+\emph{(iii)} ``Send outlines, not pixels'': simplifying predicted polygons to
+$\varepsilon{\approx}5$\,px tolerance cuts per-object payload 10--20$\times$ at
+$\le$0.2\,pt mask-AP cost, and CoreML-exported models reach 96--112\,fps on a single
+M-class laptop, enabling a live outline-only mode over tactical links.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Computer vision, object detection, instance segmentation, military applications,
+video compression, packet loss, resilient streaming, edge deployment, UAV.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{D}{etecting} threats in drone and body-worn imagery is now standard
+computer-vision engineering. What is not standard is the question that decides whether
+such a system works in the field: \emph{how much of the original signal must reach the
+model for the answer to remain trustworthy?} Tactical uplinks are contested,
+low-capacity and lossy; video is re-encoded at whatever rate the link allows, packets
+are dropped in bursts or at random, and scenes are shot at night, in haze, or with
+cheap sensors that clip highlights. A detector whose benchmark is a clean JPEG answers
+a different question than the operator's.
+
+This paper quantifies that gap for a concrete military use case and shows that the
+answer changes engineering decisions. We retrain three families --- YOLO26 (detection
+and segmentation, n/s/m), YOLO11s, RT-DETR-L --- on a re-split of the DS2 military
+imagery dataset built to remove near-duplicate leakage, verify masks with SAM~2.1
+pseudo-labels and human annotation, and then subject the frozen models to a fully
+pre-registered evaluation: 18 lighting corruptions with an adaptive-enhancement arm,
+34 still-image compression conditions across JPEG/H.264/H.265/AV1, video-codec
+bitrate ladders, a Gilbert--Elliott packet-loss grid plus six cited link profiles, and
+a deployment suite (ONNX/CoreML export accuracy, latency on five backends, polygon
+outline compression, and an end-to-end live pipeline).
+
+\subsection{Contributions}
+\begin{itemize}
+\item \textbf{Rate--accuracy laws for military detection.} Across nine models we show
+a characteristic knee in AP vs.\ bits-per-pixel, a codec hierarchy
+(AV1 $>$ H.265 $>$ H.264 $\gg$ JPEG at equal AP), and an operational floor near
+0.2~bpp below which all models fail (Section~\ref{sec:e2a}).
+\item \textbf{Counter-intuitive loss behaviour.} At equal packet-loss probability,
+bursty loss is \emph{less} harmful than random loss; H.264 collapses later than H.265;
+below $\sim$10\% loss, models largely tolerate feeds composed of frozen frames
+(Section~\ref{sec:e3}).
+\item \textbf{An auditable methodology.} Frozen protocol before test access; append-only
+metrics registry with per-evaluation saved predictions, bootstrap CIs and paired
+tests; human-verified GT subsets; every protocol deviation logged
+(Section~\ref{sec:protocol}).
+\item \textbf{A deployment result.} Simplified polygon outlines preserve mask AP within
+0.2\,pt at 10--20$\times$ smaller payloads, and CoreML exports sustain $>$90\,fps on a
+laptop NPU, making an ``outlines-only'' live mode feasible over constrained links
+(Section~\ref{sec:e4}).
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+\subsection{Military and UAV object detection}
+Single-stage detectors (YOLO~\cite{redmon2016yolo}, the Ultralytics
+family~\cite{ultralytics}) dominate deployed military and UAV perception thanks to
+their latency; transformer-based alternatives such as RT-DETR~\cite{zhao2024rtdetr}
+close the accuracy gap at higher compute. Aerial benchmarks (VisDrone~\cite{zhu2021visdrone})
+established that small-object aerial detection is its own regime. What published
+military detector studies almost uniformly omit is the \emph{channel}: the benchmark
+ends at pixels, while the deployed system starts at a radio. Our work targets exactly
+that gap --- not a new detector, but the operating envelope of existing ones under
+the degradations a tactical link imposes.
+
+\subsection{Robustness to image/video degradations}
+Corruption benchmarks in the ImageNet-C tradition measure classification robustness;
+fewer studies look at detection, and fewer still at \emph{system-identical} coding
+degradations. Video-coding standards (H.264~\cite{wiegand2003h264},
+HEVC/H.265~\cite{sullivan2012h265}, AV1~\cite{av1spec}) are evaluated on
+perceptual quality (PSNR/SSIM~\cite{wang2004ssim}), not on downstream task accuracy;
+the emerging ``video coding for machines'' literature asks how codecs should serve
+models, usually by changing the codec~\cite{duan2020vcm}. We instead measure the
+machine's accuracy as a function of what an \emph{unmodified} codec delivers, using
+BD-rate machinery~\cite{bjontegaard2001} with AP as the quality axis.
+
+\subsection{Streaming under network loss}
+Burst-loss channels are classically modelled after Gilbert--Elliott~\cite{elliott1963};
+MPEG-TS over datagrams~\cite{iso13818} is the standard tactical transport. Error
+propagation in predictive video coding makes a lost packet damage all dependent
+frames until the next recovery point, so GOP length and intra-refresh are the codec
+knobs that matter --- a relationship we quantify. Prior ``collaborative intelligence''
+work splits the network across the link; we deliberately study the endpoint regime:
+a full model on already-compressed, already-corrupted imagery.
+
+\subsection{Image enhancement as pre-processing}
+Low-light enhancement (Zero-DCE~\cite{guo2020zerodce}) and dehazing
+(DCP~\cite{he2011dcp}) are usually validated perceptually, not on downstream
+detection. We find this gap matters: a state-of-the-art neural enhancer \emph{reduces}
+detector AP on our data, while cheap tone operators recover it --- and gating
+enhancement on measured luminance keeps the benefit without its failure modes.
+
+\section{System Overview}
+\label{sec:system}
+SPECTRUM is a drone-to-operator detection and segmentation pipeline. A video source
+(RTSP/file/drone) feeds a single-frame detector or segmenter (YOLO26 one-to-one head,
+NMS-free; comparators: YOLO11 with NMS at IoU~0.7, RT-DETR native); detections are
+tracked, geolocated where telemetry exists, and rendered on a FastAPI/WebSocket
+dashboard and HUD. An optional enhancement stage (\emph{spectrum\_enh}: CLAHE +
+saturation boost, gated on frame luma below a threshold $\tau$ chosen on validation)
+pre-processes adverse-lighting frames. In \emph{outline mode} the system transmits
+simplified polygon outlines instead of video: detection polygons are compressed with
+Douglas--Peucker~\cite{douglas1973} and integer-rounded, and the client renders them
+over the operator's own view --- trading imagery for a per-object payload of tens of
+bytes. The ``see-through-walls'' UX is an honest AR overlay of geolocated detections,
+not literal imaging through occluders.
+
+\section{Datasets}
+\label{sec:data}
+\subsection{DS2-R: leakage-free re-split}
+DS2 is a 12-class military dataset (soldiers, vehicles, weapons, \ldots). The original
+split leaks near-duplicates between train and test (audit: pHash Hamming $\le$8 with
+mirror, SSCD cosine $\ge$0.60, or identical MD5). We rebuilt a disjoint split
+(DS2-R: 21{,}051 train / 2{,}631 val / 2{,}632 test of 26{,}314 images,
+seed 20261031) and verified stratification and class balance in
+\texttt{ds2r\_report.json}.
+
+\subsection{DS2-R-seg and DS2-R-human}
+DS2 provides boxes only. We generated instance masks by box-prompting SAM~2.1-B~\cite{ravi2024sam2}
+on every GT box with four quality fallbacks (tiny box, empty mask, small mask, low IoU;
+QC per instance in \texttt{sam\_qc.csv}). For human ground truth, 150 test images were
+annotated in CVAT (polygon verification); the same pass audited 48 background images
+and found unlabelled objects on 36 of them --- the test GT was corrected accordingly
+and every metric recomputed (Section~\ref{sec:deviations}).
+
+\subsection{DS3-ext, SPECTRUM-video, VisDrone-VID}
+DS3-ext is an external test set (5{,}069 images) with a fixed class mapping and
+near-duplicate removal against DS2-R train. SPECTRUM-video is a 1280$\times$720\,30\,fps
+clip (2{,}482 frames, H.264 2.4\,Mbps, watermarked) with human GT on every 10th frame
+and \emph{ignore} regions for ambiguous content.
+
+\section{Models and Training}
+\label{sec:models}
+Eleven models: YOLO26 n/s/m detection and segmentation (the system), YOLO11s det/seg
+and RT-DETR-L (comparators), two illumination fine-tunes (FTillum, FTcontrol).
+Common training: COCO-pretrained, imgsz 640, 20 epochs,
+batch 16, seed 0, deterministic, Ultralytics 8.4.183, best-val checkpoint, MPS on
+Apple silicon. Inference: canonical input (long side $\le$1280\,px, never upscaled),
+640\,px letterbox, conf 0.001/max\_det 300 for AP; architecture-specific
+post-processing (YOLO26 one-to-one head NMS-free; YOLO11 NMS IoU 0.7; RT-DETR native).
+
+\section{Evaluation Protocol and Metrics}
+\label{sec:protocol}
+\subsection{Frozen protocol and registry}
+The protocol (\texttt{PROTOCOL.md}) was frozen before any test evaluation as
+\texttt{protocol-v1}. Each evaluation appends metric rows with eval\_id, model,
+dataset, condition JSON, per-class values, bootstrap CIs, prediction hash, git commit
+and environment hash; raw COCO-format predictions are stored per evaluation so any
+number can be recomputed. Every test access is logged (\texttt{test\_access\_log.csv}).
+
+\subsection{Metrics}
+COCOeval~\cite{lin2014coco,pycocotools} 12 stats (box and mask), per-class AP/AR,
+operating points (conf 0.25 and val-F1-optimal), TIDE error
+decomposition~\cite{bolya2020tide}, D-ECE calibration~\cite{kuppers2020dece}, bootstrap
+95\% CIs (1{,}000 image-level resamples, paired across arms, Holm correction within
+families), rPC/mPC robustness ratios, rate metrics (bpp, kbps,
+PSNR/SSIM~\cite{wang2004ssim}, BD-rate~\cite{bjontegaard2001}), network stats
+(realised loss, burst length, frozen-frame fraction), and efficiency (latency median/
+p95/p99, throughput, peak memory, GFLOPs, file size). Primary endpoints: clean box
+AP$_{50:95}$ (Q1); paired $\Delta$mPC over lighting (Q2); AP$_{50:95}$ vs.\ bpp and
+BD-rates (Q3); AP$_{50}$ vs.\ loss $p$ for profiles P1--P5 (Q4); latency and export AP
+(Q5).
+
+\subsection{Deviations}
+\label{sec:deviations}
+Five logged deviations (\texttt{DEVIATIONS.md}) merit disclosure. (i) Two storage
+failures during training forced queue pauses and re-drives; no checkpoint was lost.
+(ii) A registry corruption episode was repaired by byte-level reconstruction with the
+affected block quarantined. (iii) The E2a bitstream cache was verified bit-identical
+to on-the-fly encoding before reuse. (iv) A mid-campaign annotation audit on the
+Task-B test split (150 sampled images; 36 corrected) invalidated pre-audit GT: all
+1{,}171 affected evaluations were re-scored from frozen predictions against the
+audited GT and logged as \texttt{audit\_v2} rows (originals retained); the mean shift
+was $+0.3$\,pt AP$_{50}$. (v) A decoder-output to source-frame mapping bug in the
+packet-loss simulator silently misaligned 440 network evaluations; they were removed
+from the registry and re-run after the fix (verified: realised-loss and frozen-frame
+statistics now physically consistent). All numbers reported here are on audited GT
+and post-fix data.
+
+\section{Results}
+\subsection{Q1 --- Clean accuracy (E0)}
+\label{sec:e0}
+Table~\ref{tab:clean} reports clean-test accuracy on the audited GT. RT-DETR-L is the
+most accurate (AP 0.466 / AP$_{50}$ 0.628) but the heaviest; YOLO26m-det follows
+(0.449 / 0.621) and the s/n variants trail it. Segmentation models do not uniformly
+pay for their masks: YOLO26s-seg \emph{outperforms} its detection twin on boxes
+(AP$_{50}$ 0.605 vs.\ 0.592) while n-seg loses 1.6\,pt --- the H1 ``$\le$1\,pt seg
+penalty'' holds only on average. On the external DS3-ext set the gap is sharper:
+RT-DETR-L AP$_{50}$ 0.496, YOLO26s-det 0.462, but YOLO11s drops to 0.352 ---
+the YOLO11 comparator generalises markedly worse off-distribution.
+
+\begin{table}[!t]
+\centering
+\caption{Clean test accuracy on DS2-R (audited GT).}
+\label{tab:clean}
+\input{figures/tab_clean.tex}
+\end{table}
+
+\subsection{Q2 --- Lighting robustness and enhancement (E1, E1b)}
+\label{sec:e1}
+Fig.~\ref{fig:lighting}: low-light sensor noise is the dominant corruption
+(AP$_{50}$ down to 0.26 at $k{=}128$ vs.\ 0.59 clean). The mPC(AP$_{50}$) over all 18
+lighting conditions tells the enhancement story: unmodified input 0.874; CLAHE-only
+0.888 and spectrum\_enh 0.887 --- the gain is real but modest; the adaptive arm
+($\tau{=}240$, chosen on val only) matches it at 0.887 while running enhancement on
+roughly a third of frames. The neural enhancer is the surprise: Zero-DCE++
+\emph{lowers} mPC to 0.773 --- it hallucinates detail that reads as false positives.
+Honest statistics: the paired per-condition $\Delta$AP$_{50}$ (enhanced minus
+unprocessed, 20 conditions) is $+0.76$\,pt mean for spectrum\_enh but with a
+\emph{negative} median ($-1.2$\,pt; Wilcoxon $p{=}0.19$) --- the mean is carried by
+large wins under severe low-light while mild conditions regress slightly; the gain is
+real but condition-selective, which is exactly what the luma gate exploits.
+Zero-DCE++'s $-6.0$\,pt decline, in contrast, is strongly significant
+($p{<}0.0001$): neural enhancement harms detection on this data.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_lighting.pdf}
+\caption{AP$_{50}$ across lighting corruptions (YOLO26s-det): unmodified vs.\
+enhancement arms.}
+\label{fig:lighting}
+\end{figure}
+
+\subsection{Q3 --- Accuracy vs.\ compression (E2a stills, E2b video)}
+\label{sec:e2a}
+Fig.~\ref{fig:rate}: AP$_{50}$ stays near clean down to $\sim$0.3--0.5~bpp, then
+knees sharply; below $\sim$0.2~bpp all models collapse (AP$_{50}<0.4$). Codec order
+at equal rate: AV1 $>$ H.264 $>$ H.265 $\gg$ JPEG. BD-rate on AP$_{50}$
+(YOLO26s-det, JPEG baseline): AV1 $-93.7$\%, H.264 $-77.6$\%, H.265 $-67.1$\% ---
+AV1 reaches the knee at a sixteenth of JPEG's bitrate. A surprising sub-finding:
+intra H.265 \emph{underperforms} H.264 ($+48.8$\% BD-rate vs.\ x264), possibly
+encoder-side rather than codec-intrinsic, so we report it as an x264-vs-x265 result.
+Video results on SPECTRUM-video (Fig.~\ref{fig:video}) confirm the
+hierarchy at operating bitrates, down to 93\,kbps at 360p.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_rate_accuracy.pdf}
+\caption{Rate--accuracy on DS2-R test: AP$_{50}$ vs.\ bits-per-pixel, per codec
+(dotted = clean-test reference). The knee sits near 0.3--0.5~bpp; all models fail
+below $\sim$0.2~bpp.}
+\label{fig:rate}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_video_codec.pdf}
+\caption{Video compression on SPECTRUM-video: AP$_{50}$ vs.\ achieved bitrate.
+Downscaled rungs (540p/360p) reach $<$150\,kbps.}
+\label{fig:video}
+\end{figure}
+
+\subsection{Q4 --- Packet loss and link profiles (E3)}
+\label{sec:e3}
+Fig.~\ref{fig:loss}: the headline is a codec-resilience inversion. Under
+\emph{random} loss H.264 degrades gracefully (AP$_{50}$ 0.46/0.41/0.22 at
+$p{=}$0.05/0.1/0.2) while H.265 collapses early (0.26/0.12/0.05), with 90\% of frames
+frozen at $p{=}0.2$ vs.\ H.264's 32\% --- x265's bitstream propagates packet damage
+far wider, an effect large enough to reverse the codec ranking that holds for
+loss-free compression. Second, at equal loss probability \emph{bursty} loss hurts
+\emph{less} than random loss on both codecs (H.264: 0.43 vs.\ 0.22 at $p{=}0.2$;
+H.265: 0.22 vs.\ 0.05): a burst destroys contiguous GOPs while scattered losses touch
+nearly all of them. Third, mitigations work: short GOPs (0.5\,s) and intra-refresh
+restore most accuracy at $p{=}0.2$ (AP$_{50}$ 0.38--0.45 where the baseline is 0.22).
+Table~\ref{tab:profiles} maps the six cited link profiles to expected accuracy ---
+the P5 stress profiles still deliver $\sim$0.4\,AP$_{50}$, evidence that a stream
+of mostly-frozen frames remains tactically useful.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_packet_loss.pdf}
+\caption{AP$_{50}$ vs.\ packet-loss probability on SPECTRUM-video
+(mean $\pm$ std over 5 seeds): random vs.\ bursty loss for H.264 and H.265.}
+\label{fig:loss}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Link profiles (capacity-capped bitrate + loss): mean AP$_{50}$ over seeds.}
+\label{tab:profiles}
+\input{figures/tab_profiles.tex}
+\end{table}
+
+\subsection{Q5 --- Deployment (E4)}
+\label{sec:e4}
+Export accuracy: ONNX FP32 and CoreML FP16/W8A16 reproduce PyTorch within
+$\pm$0.004\,AP$_{50}$ on every detection model (one outlier: YOLO26s-seg loses
+$\sim$0.012 box-AP on all three exports, still inside noise); INT8 (W8A16) costs
+nothing measurable. Latency (Table~\ref{tab:latency}): CoreML dominates every
+backend --- YOLO26s-det at 10.4\,ms median (96\,fps) vs.\ 18.7\,ms (51\,fps) on
+PyTorch-MPS and 45\,ms (22\,fps) on CPU --- making real-time segmentation-assisted
+detection feasible on a laptop NPU alone.
+Outline simplification~\cite{douglas1973} (Fig.~\ref{fig:outline}):
+$\varepsilon{\le}5$\,px or a 32-vertex cap costs $\le$0.15\,pt mask AP while shrinking
+per-frame payloads from a $\sim$58\,KB JPEG frame to a $\sim$0.5--1.3\,KB
+world-update (compressed $\sim$0.4--0.6\,KB) --- roughly two orders of magnitude.
+The live pipeline (MPS, 350-frame run) sustains 45\,fps with enhancement off and
+25\,fps with spectrum\_enh on for detection; the segmentation pipeline runs at
+35\,fps / 21\,fps respectively, already real-time before moving inference to CoreML.
+
+\begin{table}[!t]
+\centering
+\caption{Inference latency on Apple silicon (batch 1, 640\,px; 500 timed iterations).}
+\label{tab:latency}
+\input{figures/tab_latency.tex}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_outline.pdf}
+\caption{Outline mode: mask AP$_{50}$ vs.\ polygon simplification tolerance
+(solid) and per-frame payload (dashed, right axis).}
+\label{fig:outline}
+\end{figure*}
+
+\section{Discussion}
+\label{sec:discussion}
+\subsection{Operational guidance}
+The numbers translate into rules a system designer can use without re-running our
+study. \emph{(i) Compression}: give the model $\ge$0.3~bpp whenever the link allows
+--- that is the knee below which AP is indistinguishable from clean; below
+$\sim$0.2~bpp no codec rescues it. \emph{(ii) Codec choice splits by regime}: on
+clean or lightly-lost links prefer AV1/H.265 (best AP per bit); once loss exceeds
+$\sim$5\% prefer H.264 --- its loss-free disadvantage becomes a resilience advantage,
+and at $p{\ge}0.1$ the ranking inverts outright. \emph{(iii) Interleaving/FEC}: our
+burst-vs-random result suggests interleaving FEC blocks so that residual channel
+errors present as \emph{concentrated} spans rather than scattered singles;
+counter-intuitively, protecting uniformity is not protecting accuracy. \emph{(iv)
+Encoder resilience}: short GOPs or intra-refresh are cheap insurance --- they halve
+the frozen fraction at high loss. \emph{(v) Extreme links}: when even 100\,kbps is
+unavailable, outline mode moves the payload from video to tens of bytes per object.
+
+\subsection{Why frozen feeds still detect}
+Under random loss at $p{=}0.2$, roughly a third of sampled frames are decodable
+(H.264) yet AP$_{50}$ stays at 0.22 rather than collapsing proportionally: the model
+evaluated on a \emph{stale} frame still finds the object, because tactical scenes
+move slowly relative to GOP timescales. Temporal redundancy, not image quality, is
+what survives a jammed link --- and it is what outline mode exploits when the
+channel collapses entirely.
+
+\subsection{Enhancement: help, not hope}
+The lighting results carry a narrower lesson than ``enhance when dark'': gate on a
+measurement (luma $< \tau$, chosen on validation), use a tone operator whose failure
+mode is a no-op, and distrust neural enhancers under shift --- Zero-DCE++ gained
+contrast and lost 10 points of mPC to hallucinated structure the detector believed.
+
+\section{Threats to Validity}
+\label{sec:threats}
+(i) Single training seed per model --- bootstrap CIs cover test-sample variability,
+not training variance. (ii) SAM pseudo-masks stand in for segm GT; the 150-image
+human-verified subset bounds this error but pseudo-mask bias remains possible.
+(iii) One watermarked 82-second clip feeds all video results; codec behaviour may
+vary across content. (iv) Packet loss is simulated at the TS layer, not measured on
+RF hardware --- our loss model is a Gilbert--Elliott datagram drop, not multipath.
+(v) Latency is Apple-silicon-specific; CoreML's advantage does not transfer to other
+NPUs. (vi) The Task-B audit corrected GT mid-campaign: pre-audit and audited rows are
+both in the registry and we report the audited ones; differences average
+$+0.3$\,pt AP$_{50}$. (vii) Codec and encoder versions are pinned but implementation
+choices (x264 vs.\ x265 defaults) may confound the resilience comparison --- we report
+the encoder stack as part of the claim.
+
+\section{Conclusion}
+\label{sec:conclusion}
+We measured, end-to-end, what a tactical video link does to a detector's answer.
+The actionable summary: feed AV1/H.265 at $\ge$0.3~bpp whenever the link allows
+(it preserves accuracy at a fraction of JPEG's bitrate); expect graceful behaviour
+down to $\sim$10\% packet loss but a cliff beyond; prefer H.264 on lossy links;
+and when bandwidth collapses entirely, send outlines, not pixels --- the model's
+answer fits in bytes, not megabytes. All artefacts needed to recompute every number
+are released in the metrics registry.
+
+\section*{Acknowledgements}
+The authors thank the annotators who produced the Task-B ground truth and audit.
+All experiments ran on consumer Apple-silicon hardware; no external compute grant
+was used.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

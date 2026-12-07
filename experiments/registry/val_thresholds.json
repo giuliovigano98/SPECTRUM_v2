@@ -1,0 +1,39 @@
+{
+ "DS2R_rtdetrl_det": {
+  "bbox": 0.6
+ },
+ "DS2R_yolo11s_det": {
+  "bbox": 0.38
+ },
+ "DS2R_yolo11s_seg": {
+  "bbox": 0.37,
+  "segm": 0.39
+ },
+ "DS2R_yolo26m_det": {
+  "bbox": 0.39
+ },
+ "DS2R_yolo26m_seg": {
+  "bbox": 0.39,
+  "segm": 0.39
+ },
+ "DS2R_yolo26n_det": {
+  "bbox": 0.35
+ },
+ "DS2R_yolo26n_seg": {
+  "bbox": 0.33,
+  "segm": 0.33
+ },
+ "DS2R_yolo26s_det": {
+  "bbox": 0.33
+ },
+ "DS2R_yolo26s_det_FTcontrol": {
+  "bbox": 0.33
+ },
+ "DS2R_yolo26s_det_FTillum": {
+  "bbox": 0.3
+ },
+ "DS2R_yolo26s_seg": {
+  "bbox": 0.41,
+  "segm": 0.41
+ }
+}

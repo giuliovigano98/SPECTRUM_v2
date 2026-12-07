@@ -1,0 +1,45 @@
+\begin{tabular}{llrrr}
+\toprule
+Model & backend & med.\ (ms) & p95 (ms) & fps \\
+\midrule
+Y26n & torch-mps & 14.5 & 22.8 & 63.7 \\
+ & torch-cpu & 26.6 & 27.9 & 37.3 \\
+ & onnx-cpu & 17.9 & 20.0 & 55.4 \\
+ & coreml-fp16 & 8.8 & 9.5 & 112.3 \\
+ & coreml-w8a16 & 8.8 & 9.5 & 112.6 \\
+\midrule
+Y26s & torch-mps & 18.7 & 26.5 & 50.7 \\
+ & torch-cpu & 45.1 & 45.7 & 22.2 \\
+ & onnx-cpu & 34.3 & 36.4 & 29.4 \\
+ & coreml-fp16 & 10.4 & 11.1 & 95.6 \\
+ & coreml-w8a16 & 10.4 & 11.0 & 95.7 \\
+\midrule
+Y26m & torch-mps & 32.6 & 39.6 & 30.0 \\
+ & torch-cpu & 85.7 & 89.1 & 11.6 \\
+ & onnx-cpu & 82.7 & 87.0 & 12.2 \\
+ & coreml-fp16 & 17.5 & 18.2 & 56.8 \\
+ & coreml-w8a16 & 14.7 & 15.4 & 68.0 \\
+\midrule
+RT-DETR & torch-mps & 55.6 & 60.8 & 17.8 \\
+ & torch-cpu & 412.2 & 416.3 & 2.4 \\
+\midrule
+Y26n-seg & torch-mps & 18.7 & 26.8 & 50.6 \\
+ & torch-cpu & 36.8 & 38.2 & 27.1 \\
+ & onnx-cpu & 25.8 & 28.7 & 38.8 \\
+ & coreml-fp16 & 10.2 & 11.6 & 97.3 \\
+ & coreml-w8a16 & 10.2 & 11.6 & 96.9 \\
+\midrule
+Y26s-seg & torch-mps & 24.4 & 32.9 & 39.2 \\
+ & torch-cpu & 63.3 & 64.6 & 15.8 \\
+ & onnx-cpu & 51.6 & 54.5 & 19.6 \\
+ & coreml-fp16 & 13.0 & 14.2 & 76.1 \\
+ & coreml-w8a16 & 12.9 & 14.1 & 77.0 \\
+\midrule
+Y26m-seg & torch-mps & 49.3 & 55.5 & 20.1 \\
+ & torch-cpu & 140.7 & 146.4 & 7.1 \\
+ & onnx-cpu & 125.1 & 132.0 & 8.1 \\
+ & coreml-fp16 & 23.0 & 24.4 & 43.4 \\
+ & coreml-w8a16 & 20.2 & 21.5 & 49.3 \\
+\midrule
+\bottomrule
+\end{tabular}

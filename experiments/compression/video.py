@@ -17,6 +17,7 @@ resolution, so the ground truth is unchanged.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 import time
@@ -128,6 +129,26 @@ def _frame_pts(stream: bytes, fmt: str) -> list[int]:
     return out
 
 
+def _decoded_pts(stream: bytes, fmt: str) -> list[int]:
+    """Container PTS (in decode order) of every frame the decoder actually produces.
+
+    ffprobe -show_frames lists demuxed frames even when their payload is undecodable,
+    so under packet loss it overcounts; the showinfo filter logs pts only for frames
+    that survive the same -vf chain as _decode_iter, staying aligned with the
+    rawvideo decode order below."""
+    with tempfile.NamedTemporaryFile(suffix="." + fmt) as f:
+        f.write(stream); f.flush()
+        p = subprocess.run(["ffmpeg", "-v", "info", "-threads", "1", "-copyts", "-f", fmt, "-i", f.name,
+                            "-fps_mode", "passthrough",
+                            "-vf", "scale=in_range=tv:out_range=pc:in_color_matrix=bt709:flags=bicubic,showinfo",
+                            "-f", "null", "-"], capture_output=True)
+    out = []
+    for line in p.stderr.decode().split("\n"):
+        if "showinfo" in line and (m := re.search(r"pts:\s*(-?\d+)\b", line)):
+            out.append(int(m.group(1)))
+    return out
+
+
 def _decode_iter(stream: bytes, fmt: str, w: int, h: int):
     """Yield decoded BGR frames (decode order, passthrough timing) at the coded resolution w x h."""
     with tempfile.NamedTemporaryFile(suffix="." + fmt) as f:
@@ -213,7 +234,7 @@ def transmit_ts(enc: EncodedTS, src: Source, cfg: EncCfg, wanted: set[int], loss
     n_dg = -(-len(ts) // DGRAM)
     lost = loss_mask(n_dg, loss_p, burst, seed)
     rx = b"".join(ts[i * DGRAM:(i + 1) * DGRAM] for i in range(n_dg) if not lost[i])
-    pts = _frame_pts(rx, "mpegts") if rx else []
+    pts = _decoded_pts(rx, "mpegts") if rx else []
     decoded: dict[int, int] = {}  # source index -> decode-order index
     for di, p in enumerate(pts):
         if p >= 0:
@@ -230,7 +251,8 @@ def transmit_ts(enc: EncodedTS, src: Source, cfg: EncCfg, wanted: set[int], loss
             n_out = di + 1
             if di in need:
                 got[di] = _restore(fr, src)
-    assert not rx or n_out == len(pts), f"decoder produced {n_out} frames, ffprobe saw {len(pts)}"
+    assert not rx or n_out == len(pts), \
+        f"decoder produced {n_out} frames, framemd5 saw {len(pts)}"
     grey = np.full((src.height, src.width, 3), 128, np.uint8)
     frames = {si: (got[d] if d is not None else grey) for si, d in keep_order.items()}
     frozen = sum(1 for si in wanted if si not in decoded) / max(1, len(wanted))

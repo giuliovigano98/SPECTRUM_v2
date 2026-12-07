@@ -60,6 +60,24 @@ def _backend_ok(args, tag: str) -> bool:
     return tag in b or TAG_BACKEND.get(tag) in b
 
 
+def _wait_idle(args, what: str, timeout_s: float = 900) -> bool:
+    """Wait for an idle machine before a timed measurement.
+
+    Timed runs themselves push load1 above the 3.0 gate for ~1 min, so
+    skip-on-busy would lock out every measurement after the first. Waiting
+    keeps the guarantee that each measurement *starts* idle; a real external
+    load that does not clear within timeout_s still skips the item."""
+    t0 = time.time()
+    while True:
+        idle, why = lat.is_idle()
+        if idle:
+            return True
+        if time.time() - t0 > timeout_s:
+            print(f"[wait] {what}: still busy after {timeout_s:.0f}s ({why}) -- skipped", flush=True)
+            return False
+        time.sleep(15)
+
+
 def _sha(path: Path) -> str:
     import hashlib
     if path.is_file():
@@ -259,11 +277,8 @@ def part_latency(args) -> None:
         if eval_id in registry.existing_eval_ids():
             print(f"[latency] {model_id} {backend} skipped (already in registry)")
             continue
-        if not args.allow_busy:
-            idle, why = lat.is_idle()
-            if not idle:
-                print(f"[latency] {model_id} {backend}: machine busy ({why}) -- skipped")
-                continue
+        if not args.allow_busy and not _wait_idle(args, f"latency {model_id} {backend}"):
+            continue
         payload = ({"enhance": True} if model_id == "spectrum_enh" else
                    {"model_path": str(wpath), "device": dev})
         payload["limit"] = args.limit
@@ -363,11 +378,8 @@ def part_live(args) -> None:
             if eval_id in registry.existing_eval_ids():
                 print(f"[live] {e['id']} arm={arm} skipped (already in registry)")
                 continue
-            if not args.allow_busy:
-                idle, why = lat.is_idle()
-                if not idle:
-                    print(f"[live] {e['id']} arm={arm}: machine busy ({why}) -- skipped")
-                    continue
+            if not args.allow_busy and not _wait_idle(args, f"live {e['id']} arm={arm}"):
+                continue
             cfg = AppConfig()
             cfg.source.kind, cfg.source.uri = "file", str(VIDEO)
             cfg.source.target_fps = 0

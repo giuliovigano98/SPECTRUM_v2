@@ -1,0 +1,362 @@
+"""Generate paper figures and tables from the metrics registry.
+
+Reads ``experiments/registry/evaluations.csv`` once, groups rows per eval_id, and emits
+PDF figures + LaTeX tables into ``paper/figures/``. Rows tagged ``"gt": "audit_v2"``
+(post-audit ground truth) take precedence over the original rows for the same
+(model, condition) so figures always reflect the audited GT.
+
+Usage: python -m experiments.paper.make_figures [--out paper/figures]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+from collections import defaultdict
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from experiments.common import REPO
+from experiments.eval import registry
+
+plt.rcParams.update({
+    "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+    "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 6.5,
+    "figure.dpi": 150, "savefig.bbox": "tight", "font.family": "serif",
+})
+
+CODEC_STYLE = {"jpeg": ("C4", "s", "JPEG"), "h264": ("C0", "o", "H.264"),
+               "h265": ("C2", "^", "H.265"), "av1": ("C3", "d", "AV1")}
+DET_MODELS = ["DS2R_yolo26n_det", "DS2R_yolo26s_det", "DS2R_yolo26m_det", "DS2R_rtdetrl_det"]
+SEG_MODELS = ["DS2R_yolo26n_seg", "DS2R_yolo26s_seg", "DS2R_yolo26m_seg"]
+MODEL_SHORT = {"DS2R_yolo26n_det": "Y26n", "DS2R_yolo26s_det": "Y26s",
+               "DS2R_yolo26m_det": "Y26m", "DS2R_rtdetrl_det": "RT-DETR",
+               "DS2R_yolo26n_seg": "Y26n-seg", "DS2R_yolo26s_seg": "Y26s-seg",
+               "DS2R_yolo26m_seg": "Y26m-seg", "DS2R_yolo11s_det": "Y11s",
+               "DS2R_yolo11s_seg": "Y11s-seg"}
+
+
+# ------------------------------------------------------------------ registry access
+def load_evals() -> dict[str, dict]:
+    """eval_id -> {model_id, dataset, split, iou_type, family, level, arm, cond, metrics{}}"""
+    ev: dict[str, dict] = {}
+    with open(registry.EVAL_CSV) as f:
+        for r in csv.DictReader(f):
+            e = ev.setdefault(r["eval_id"], {
+                "model_id": r["model_id"], "dataset": r["dataset"], "split": r["split"],
+                "iou_type": r["iou_type"], "family": r["condition_family"],
+                "level": r["condition_level"], "arm": r["arm"],
+                "cond": json.loads(r["condition_json"]), "metrics": {}})
+            key = (r["class"], r["metric"])
+            try:
+                e["metrics"][key] = float(r["value"])
+            except ValueError:
+                pass
+    # prefer audit_v2 rows for the same (model,dataset,family,level,arm,iou)
+    keep = {}
+    for eid, e in ev.items():
+        k = (e["model_id"], e["dataset"], e["split"], e["iou_type"],
+             e["family"], e["level"], e["arm"],
+             tuple(sorted((kk, vv) for kk, vv in e["cond"].items() if kk not in ("gt",))))
+        if k not in keep or e["cond"].get("gt") == "audit_v2":
+            keep[k] = e
+    return {id(e): e for e in keep.values()}
+
+
+def sel(evals, *, dataset="DS2R", split="test", family=None, model=None, iou="bbox",
+        arm=None, cond_key=None, cond_val=None):
+    out = []
+    for e in evals.values():
+        if dataset is not None and e["dataset"] != dataset:
+            continue
+        if split is not None and e["split"] != split:
+            continue
+        if iou is not None and e["iou_type"] != iou:
+            continue
+        if family is not None and e["family"] != family:
+            continue
+        if model is not None and e["model_id"] != model:
+            continue
+        if arm is not None and e["arm"] != arm:
+            continue
+        if cond_key is not None and e["cond"].get(cond_key) != cond_val:
+            continue
+        out.append(e)
+    return out
+
+
+def mval(e, metric, cls="all"):
+    return e["metrics"].get((cls, metric))
+
+
+# ------------------------------------------------------------------ figures
+def fig_rate_accuracy(ev, out: Path):
+    """E2a: AP50 vs bpp per codec, one panel per model (det + seg)."""
+    models = DET_MODELS + SEG_MODELS
+    fig, axes = plt.subplots(2, 4, figsize=(7.2, 3.6), sharey=True)
+    for col, model in enumerate(models):
+        ax = axes[col // 4][col % 4]
+        clean = sel(ev, family="clean", model=model)
+        c_ap = [mval(e, "AP50") for e in clean if mval(e, "AP50") is not None]
+        if c_ap:
+            ax.axhline(np.mean(c_ap), color="0.5", lw=0.7, ls=":")
+        for codec, (color, mk, name) in CODEC_STYLE.items():
+            pts = []
+            for e in sel(ev, family=codec, model=model):
+                ap, bpp = mval(e, "AP50"), mval(e, "bpp")
+                if ap is None or bpp is None:
+                    continue
+                lvl = e["level"]
+                q = int(re.search(r"\d+", lvl).group()) if re.search(r"\d+", lvl) else 0
+                pts.append((bpp, ap, q))
+            pts.sort()
+            if pts:
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, marker=mk,
+                        ms=2.5, lw=0.9, label=name)
+        ax.set_title(MODEL_SHORT[model])
+        ax.set_xscale("log")
+        ax.set_xlim(0.008, 3)
+        if col % 4 == 0:
+            ax.set_ylabel("AP$_{50}$")
+        ax.set_xlabel("bits per pixel")
+        ax.grid(alpha=0.25, lw=0.4)
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=4, loc="upper center", frameon=False,
+               bbox_to_anchor=(0.5, 1.04))
+    fig.tight_layout(rect=[0, 0, 1, 0.97])
+    fig.savefig(out / "fig_rate_accuracy.pdf")
+    plt.close(fig)
+
+
+def fig_lighting(ev, out: Path):
+    """E1: AP50 per lighting family/level, arms none vs spectrum_enh (+adaptive)."""
+    fams = ["exposure", "lowlight", "haze", "nonuniform", "colortemp", "luminance_bin"]
+    arms = [("none", "none", "C7"), ("spectrum_enh", "spectrum_enh", "C0"),
+            ("adaptive", "adaptive", "C3")]
+    model = "DS2R_yolo26s_det"
+    fig, axes = plt.subplots(1, len(fams), figsize=(7.2, 2.0), sharey=True)
+    for ax, fam in zip(axes, fams):
+        lvls = sorted({e["level"] for e in sel(ev, family=fam, model=model)})
+        x = np.arange(len(lvls))
+        w = 0.26
+        for i, (arm, name, color) in enumerate(arms):
+            vals = []
+            for lv in lvls:
+                es = [e for e in sel(ev, family=fam, model=model, arm=arm)
+                      if e["level"] == lv]
+                v = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
+                vals.append(np.mean(v) if v else np.nan)
+            ax.bar(x + (i - 1) * w, vals, w, color=color, label=name if fam == "exposure" else None)
+        ax.set_xticks(x)
+        ax.set_xticklabels([l.replace("lowlight_", "").replace("haze_", "") for l in lvls],
+                           rotation=45, ha="right")
+        ax.set_title(fam)
+        ax.grid(alpha=0.25, axis="y", lw=0.4)
+    axes[0].set_ylabel("AP$_{50}$")
+    axes[0].legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "fig_lighting.pdf")
+    plt.close(fig)
+
+
+def fig_packet_loss(ev, out: Path):
+    """E3: AP50 vs packet-loss p; random vs bursty for h264/h265 (mean±sd over seeds)."""
+    model = "DS2R_yolo26s_det"
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True)
+    for ax, codec in zip(axes, ("h264", "h265")):
+        for b, (color, name) in {1: ("C0", "random loss"), 5: ("C3", "bursty loss")}.items():
+            ps, means, sds = [], [], []
+            for p_ in [0.0, 0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]:
+                vals = []
+                for e in sel(ev, dataset="SPECTRUM-video", family="packet_loss",
+                             model=model):
+                    c = e["cond"]
+                    if c.get("codec") != codec or c.get("burst") != b:
+                        continue
+                    if abs(c.get("loss_p", -1) - p_) > 1e-9:
+                        continue
+                    v = mval(e, "AP50")
+                    if v is not None:
+                        vals.append(v)
+                if vals:
+                    ps.append(p_); means.append(np.mean(vals)); sds.append(np.std(vals))
+            if ps:
+                ax.errorbar(ps, means, yerr=sds, color=color, marker="o", ms=3, lw=1,
+                            capsize=2, label=name)
+        ax.set_title(codec.upper())
+        ax.set_xscale("symlog", linthresh=0.001)
+        ax.set_xlabel("packet-loss probability $p$")
+        ax.grid(alpha=0.25, lw=0.4)
+    axes[0].set_ylabel("AP$_{50}$")
+    axes[0].legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "fig_packet_loss.pdf")
+    plt.close(fig)
+
+
+def fig_video_codec(ev, out: Path):
+    """E2b: AP50 vs achieved kbps for video codecs (incl. downscaled)."""
+    model = "DS2R_yolo26s_det"
+    fig, ax = plt.subplots(figsize=(3.5, 2.4))
+    src = sel(ev, dataset="SPECTRUM-video", family="source", model=model)
+    s_ap = [mval(e, "AP50") for e in src if mval(e, "AP50") is not None]
+    if s_ap:
+        ax.axhline(np.mean(s_ap), color="0.5", lw=0.7, ls=":", label="source")
+    for codec, (color, mk, name) in CODEC_STYLE.items():
+        if codec == "jpeg":
+            continue
+        pts = []
+        for e in sel(ev, dataset="SPECTRUM-video", family="video_codec", model=model,
+                     cond_key="codec", cond_val=codec):
+            ap, kb = mval(e, "AP50"), mval(e, "kbps_achieved")
+            if ap is None or kb is None:
+                continue
+            res_tag = "" if not e["cond"].get("height") else f"{e['cond']['height']}p"
+            pts.append((kb, ap, res_tag))
+        pts.sort()
+        if pts:
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, marker=mk,
+                    ms=3, lw=1, label=name)
+            for kb, ap, tag in pts:
+                if tag:
+                    ax.annotate(tag, (kb, ap), fontsize=5, xytext=(2, 2),
+                                textcoords="offset points")
+    ax.set_xscale("log")
+    ax.set_xlabel("achieved video bitrate (kbps)")
+    ax.set_ylabel("AP$_{50}$")
+    ax.grid(alpha=0.25, lw=0.4)
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "fig_video_codec.pdf")
+    plt.close(fig)
+
+
+def fig_outline(ev, out: Path):
+    """E4: segm AP50 vs outline simplification + payload bytes."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.2), sharey=True)
+    for ax, model in zip(axes, SEG_MODELS):
+        pts = []
+        for e in sel(ev, family="outline", model=model, iou="segm"):
+            ap = mval(e, "AP50")
+            eps = e["cond"].get("eps")
+            pay = mval(e, "payload_bytes_per_frame")
+            if ap is None or eps is None:
+                continue
+            pts.append((eps, ap, pay))
+        pts.sort()
+        if not pts:
+            continue
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], "o-", ms=3, lw=1, color="C0")
+        ax2 = ax.twinx()
+        pay = [p[2] for p in pts if p[2] is not None]
+        if pay:
+            ax2.semilogy([p[0] for p in pts if p[2] is not None], pay, "s--", ms=2.5,
+                         lw=0.8, color="C3")
+            ax2.set_ylabel("payload bytes/frame", color="C3") if ax is axes[-1] else None
+            ax2.tick_params(axis="y", colors="C3")
+        ax.set_title(MODEL_SHORT[model])
+        ax.set_xlabel("simplification $\\varepsilon$ (px)")
+        ax.grid(alpha=0.25, lw=0.4)
+    axes[0].set_ylabel("mask AP$_{50}$")
+    fig.tight_layout()
+    fig.savefig(out / "fig_outline.pdf")
+    plt.close(fig)
+
+
+# ------------------------------------------------------------------ tables
+def tab_clean(ev, out: Path):
+    """E0: clean-test headline table (bbox + segm AP/AP50/AR100)."""
+    rows = []
+    for model in DET_MODELS + SEG_MODELS + ["DS2R_yolo11s_det", "DS2R_yolo11s_seg"]:
+        es = sel(ev, family="clean", model=model, iou=None)
+        if not es:
+            continue
+        by = {}
+        for e in es:
+            by[e["iou_type"]] = e
+        cells = []
+        for t in ("bbox", "segm"):
+            e = by.get(t)
+            cells += [mval(e, "AP"), mval(e, "AP50")] if e else [None, None]
+        rows.append((MODEL_SHORT[model], cells))
+    with open(out / "tab_clean.tex", "w") as f:
+        f.write("\\begin{tabular}{lcccc}\n\\toprule\n")
+        f.write("Model & AP$_{\\rm box}$ & AP$_{50,\\rm box}$ & AP$_{\\rm mask}$ & "
+                "AP$_{50,\\rm mask}$ \\\\\n\\midrule\n")
+        for name, cells in rows:
+            f.write(name + " & " + " & ".join("--" if v is None else f"{v:.3f}"
+                                              for v in cells) + " \\\\\n")
+        f.write("\\bottomrule\n\\end{tabular}\n")
+
+
+def tab_latency(ev, out: Path):
+    """E4: median latency + throughput per model x backend."""
+    backends = ["torch-mps", "torch-cpu", "onnx-cpu", "coreml-fp16", "coreml-w8a16"]
+    models = DET_MODELS + SEG_MODELS
+    with open(out / "tab_latency.tex", "w") as f:
+        f.write("\\begin{tabular}{llrrr}\n\\toprule\n")
+        f.write("Model & backend & med.\ (ms) & p95 (ms) & fps \\\\\n\\midrule\n")
+        for model in models:
+            first = True
+            for b in backends:
+                es = [e for e in sel(ev, family="latency", model=model, split=None, iou=None)
+                      if e["level"] == b or e["cond"].get("backend") == b]
+                if not es:
+                    continue
+                e = es[0]
+                med = mval(e, "latency_ms_median")
+                p95 = mval(e, "latency_ms_p95")
+                fps = mval(e, "throughput_fps")
+                f.write(f"{MODEL_SHORT[model] if first else ''} & {b} & "
+                        f"{med:.1f} & {p95:.1f} & {fps:.1f} \\\\\n")
+                first = False
+            if not first:
+                f.write("\\midrule\n")
+        f.write("\\bottomrule\n\\end{tabular}\n")
+
+
+def tab_profiles(ev, out: Path):
+    """E3 link profiles: AP50 per profile x codec (mean±sd over seeds)."""
+    model = "DS2R_yolo26s_det"
+    with open(out / "tab_profiles.tex", "w") as f:
+        f.write("\\begin{tabular}{lcc}\n\\toprule\n")
+        f.write("Profile & H.264 AP$_{50}$ & H.265 AP$_{50}$ \\\\\n\\midrule\n")
+        for pid in ("P1", "P2", "P3", "P4", "P5a", "P5b"):
+            cells = []
+            for codec in ("h264", "h265"):
+                vals = [mval(e, "AP50")
+                        for e in sel(ev, dataset="SPECTRUM-video",
+                                     family="link_profile", model=model,
+                                     cond_key="profile", cond_val=pid)
+                        if e["cond"].get("codec") == codec and mval(e, "AP50") is not None]
+                cells.append(f"{np.mean(vals):.3f}$\\pm${np.std(vals):.3f}" if vals else "--")
+            f.write(f"{pid} & {cells[0]} & {cells[1]} \\\\\n")
+        f.write("\\bottomrule\n\\end{tabular}\n")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, default=REPO / "paper" / "figures")
+    a = ap.parse_args()
+    a.out.mkdir(parents=True, exist_ok=True)
+    ev = load_evals()
+    print(f"[figs] {len(ev)} evaluations loaded")
+    fig_rate_accuracy(ev, a.out)
+    fig_lighting(ev, a.out)
+    fig_packet_loss(ev, a.out)
+    fig_video_codec(ev, a.out)
+    fig_outline(ev, a.out)
+    tab_clean(ev, a.out)
+    tab_latency(ev, a.out)
+    tab_profiles(ev, a.out)
+    print(f"[figs] written to {a.out}")
+
+
+if __name__ == "__main__":
+    main()

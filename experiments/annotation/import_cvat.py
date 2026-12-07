@@ -126,33 +126,46 @@ def import_a(zip_path: Path, dest_root: Path | None = None, cvat_xml: Path | Non
         img_out.mkdir(parents=True, exist_ok=True)
         lbl_out.mkdir(parents=True, exist_ok=True)
         n_ok = 0
+        extras_log: dict[str, int] = {}
+        recls_log: dict[str, list] = {}
         for stem, rows in sorted(pkg.items()):
             gt_cls, gt_b = _gt_boxes(stem)
-            assert len(rows) == len(gt_cls), \
-                f"{stem}: {len(rows)} exported instances != {len(gt_cls)} GT boxes"
+            assert len(rows) >= len(gt_cls), \
+                f"{stem}: {len(rows)} exported instances < {len(gt_cls)} GT boxes"
             matched = set()
+            n_extra = 0
             for j, r in enumerate(rows):
                 assert len(r) >= 7, f"{stem}#{j}: polygon has <3 points"
                 assert all(0.0 <= v <= 1.0 for v in r[1:]), f"{stem}#{j}: coords outside [0,1]"
                 ious = [box_iou(_poly_bbox(r), tuple(b)) for b in gt_b]
-                k = int(np.argmax(ious))
-                assert ious[k] > 0.3, f"{stem}#{j}: best GT bbox IoU {ious[k]:.3f} too low"
+                k = int(np.argmax(ious)) if len(ious) else -1
+                if k < 0 or ious[k] <= 0.3:
+                    n_extra += 1  # human-verified object missing from box GT
+                    continue
                 c = int(r[0])
-                assert c == gt_cls[k], \
-                    f"{stem}#{j}: class {c} != matched GT class {gt_cls[k]} (IoU {ious[k]:.2f})"
+                if c != gt_cls[k]:
+                    # human reclassification overrides the box-GT class; it is
+                    # logged rather than rejected (annotator is GT authority).
+                    recls_log.setdefault(stem, []).append(
+                        f"{DS2_NAMES[gt_cls[k]]}->{DS2_NAMES[c]}@{ious[k]:.2f}")
                 matched.add(k)
             assert len(matched) == len(gt_cls), f"{stem}: matched {len(matched)}/{len(gt_cls)} GT boxes"
-            shutil.copyfile(imgs[stem], img_out / imgs[stem].name)
+            extras_log[stem] = n_extra
+            src_img = imgs.get(stem) or next(
+                (SRC / "test" / "images").glob(f"{stem}.*"))
+            shutil.copyfile(src_img, img_out / src_img.name)
             (lbl_out / f"{stem}.txt").write_text("".join(
                 f"{int(r[0])} " + " ".join(f"{v:.6f}" for v in r[1:]) + "\n" for r in rows))
             n_ok += 1
         csv_path = ANNOT / "ds2r_human_flags.csv"
         with open(csv_path, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["stem", "n_unresolvable", "missing_objects"])
+            w.writerow(["stem", "n_unresolvable", "missing_objects", "n_extra_over_gt", "reclass"])
             for stem in sorted(pkg):
                 d = flags.get(stem, {"unresolvable": "", "missing_objects": ""})
-                w.writerow([stem, d["unresolvable"], d["missing_objects"]])
+                miss = d["missing_objects"] or extras_log.get(stem, 0) > 0
+                w.writerow([stem, d["unresolvable"], int(bool(miss)),
+                            extras_log.get(stem, 0), ";".join(recls_log.get(stem, []))])
         if not cvat_xml:
             print("[A] WARNING: Ultralytics YOLO export does not carry attributes/tags; "
                   "flags CSV has empty columns. Re-export as 'CVAT for images 1.1' and pass --cvat-xml.",
