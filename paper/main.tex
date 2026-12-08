@@ -1,36 +1,31 @@
-\documentclass[journal,onecolumn,12pt]{IEEEtran}
+\documentclass[preprint,12pt]{elsarticle}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{cite}
 \usepackage{url}
-\usepackage{setspace}
-\setstretch{1.8}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
+\journal{Defence Technology}
+
+\begin{document}
+\begin{frontmatter}
 
 \title{SPECTRUM: How Much Bandwidth Does Battlefield Computer Vision Need?\\
 A Frozen-Protocol Evaluation of Detection and Segmentation Under\\
 Lighting, Compression and Packet Loss}
 
-\author{Giulio~Stefano~Maria~Vigan\`o,
-        Brahim~El~Boudani,
-        and~Anastasios~Dagiuklas%
-\thanks{G.~S.~M.~Vigan\`o, B.~El~Boudani and A.~Dagiuklas are with the Department of
-Computer Science, London South Bank University, London, UK
-(e-mail: giuliosmvigano@gmail.com; elboudani@lsbu.ac.uk; tdagiuklas@lsbu.ac.uk).}%
-\thanks{Code, metrics registry, protocol, figures and trained weights:
-\protect\url{https://github.com/giuliovigano98/SPECTRUM_v2}.}}
-
-\markboth{Manuscript under review, December~2026}%
-{Vigan\`o \MakeLowercase{\textit{et al.}}: SPECTRUM}
-
-\begin{document}
-\maketitle
+\author{Giulio~Stefano~Maria~Vigan\`o}
+\ead{giuliosmvigano@gmail.com}
+\author{Brahim~El~Boudani}
+\ead{elboudani@lsbu.ac.uk}
+\author{Anastasios~Dagiuklas}
+\ead{tdagiuklas@lsbu.ac.uk}
+\affiliation{organization={Department of Computer Science, London South Bank University},
+             city={London}, country={UK}}
 
 \begin{abstract}
 Military camera networks send imagery over contested, bandwidth-limited links, yet
@@ -56,13 +51,16 @@ CoreML-exported models reach 96--112\,fps on a single laptop --- enabling a live
 outline-only mode over tactical links.
 \end{abstract}
 
-\begin{IEEEkeywords}
-Computer vision, object detection, instance segmentation, military applications,
-video compression, packet loss, resilient streaming, edge deployment, UAV.
-\end{IEEEkeywords}
+\begin{keyword}
+Computer vision \sep object detection \sep instance segmentation \sep military applications \sep
+video compression \sep packet loss \sep resilient streaming \sep edge deployment \sep UAV
+\end{keyword}
+
+\end{frontmatter}
 
 \section{Introduction}
-\IEEEPARstart{D}{etecting} threats in drone and body-worn imagery is now standard
+\label{sec:intro}
+Detecting threats in drone and body-worn imagery is now standard
 computer-vision engineering. What is not standard is the question that decides whether
 such a system works in the field: \emph{how much of the original signal must reach the
 model for the answer to remain trustworthy?}
@@ -702,7 +700,9 @@ to resilience (encoder settings, FEC shape, outline mode) before to parameters.
 \section{Reproducibility and Artefacts}
 \label{sec:artifacts}
 
-The evaluation is designed to be audited end to end. The public repository
+The evaluation is designed to be audited end to end. The public repository%
+\footnote{\url{https://github.com/giuliovigano98/SPECTRUM_v2} --- code, metrics
+registry, protocol, figures and trained weights.}
 contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
 (\texttt{experiments/run/}), the dataset re-split code and deterministic
@@ -777,7 +777,7 @@ All experiments ran on consumer Apple-silicon hardware; no external compute gran
 was used.
 
 \clearpage
-\bibliographystyle{IEEEtran}
+\bibliographystyle{elsarticle-num}
 \bibliography{references}
 
 \end{document}
