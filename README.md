@@ -49,6 +49,7 @@ The study measures:
 | `paper/` | IEEEtran manuscript (`main.tex`, `references.bib`) and generated figures |
 | `spectrum_live/` | Real-time server: ingest, detection/segmentation, geolocation, tracking, dashboard and HUD |
 | `third_party/zero_dce_pp/` | Zero-DCE++ model definition (see its licence note) |
+| `legacy/` | Conference-version artefacts kept for provenance (`scripts/`, `docs/`, `results/`, `pipeline/`, `palantir_integration/`, `network_emulation/`, `materiale_commerciale/`, notebooks) |
 
 ## Data and weights
 
