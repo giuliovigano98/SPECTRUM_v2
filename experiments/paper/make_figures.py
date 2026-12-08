@@ -26,13 +26,25 @@ from experiments.common import REPO
 from experiments.eval import registry
 
 plt.rcParams.update({
-    "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
-    "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 6.5,
+    "font.size": 8.5, "axes.titlesize": 8.5, "axes.labelsize": 8.5,
+    "axes.titleweight": "bold",
+    "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7,
     "figure.dpi": 150, "savefig.bbox": "tight", "font.family": "serif",
+    "axes.axisbelow": True, "axes.edgecolor": "0.35", "axes.linewidth": 0.6,
+    "grid.color": "0.88", "grid.linewidth": 0.5,
+    "lines.solid_capstyle": "round",
 })
 
-CODEC_STYLE = {"jpeg": ("C4", "s", "JPEG"), "h264": ("C0", "o", "H.264"),
-               "h265": ("C2", "^", "H.265"), "av1": ("C3", "d", "AV1")}
+# Okabe-Ito colourblind-safe palette
+C_GRAY, C_BLUE, C_GREEN, C_VERM, C_PURPLE = ("#999999", "#0072B2", "#009E73",
+                                            "#D55E00", "#CC79A7")
+CODEC_STYLE = {"jpeg": (C_PURPLE, "s", "JPEG"), "h264": (C_BLUE, "o", "H.264"),
+               "h265": (C_GREEN, "^", "H.265"), "av1": (C_VERM, "d", "AV1")}
+
+
+def despine(ax, which=("top", "right")):
+    for s in which:
+        ax.spines[s].set_visible(False)
 DET_MODELS = ["DS2R_yolo26n_det", "DS2R_yolo26s_det", "DS2R_yolo26m_det", "DS2R_rtdetrl_det"]
 SEG_MODELS = ["DS2R_yolo26n_seg", "DS2R_yolo26s_seg", "DS2R_yolo26m_seg"]
 MODEL_SHORT = {"DS2R_yolo26n_det": "Y26n", "DS2R_yolo26s_det": "Y26s",
@@ -117,7 +129,7 @@ def fig_rate_accuracy(ev, out: Path):
         clean = sel(ev, family="clean", model=model)
         c_ap = [mval(e, "AP50") for e in clean if mval(e, "AP50") is not None]
         if c_ap:
-            ax.axhline(np.mean(c_ap), color="0.5", lw=0.7, ls=":")
+            ax.axhline(np.mean(c_ap), color="0.55", lw=0.8, ls=":")
         for codec, (color, mk, name) in CODEC_STYLE.items():
             pts = []
             for e in sel(ev, family=codec, model=model):
@@ -130,14 +142,15 @@ def fig_rate_accuracy(ev, out: Path):
             pts.sort()
             if pts:
                 ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, marker=mk,
-                        ms=2.5, lw=0.9, label=name)
+                        ms=3, lw=1.1, label=name)
         ax.set_title(MODEL_SHORT[model])
         ax.set_xscale("log")
         ax.set_xlim(0.008, 3)
         if col % 4 == 0:
             ax.set_ylabel("AP$_{50}$")
         ax.set_xlabel("bits per pixel")
-        ax.grid(alpha=0.25, lw=0.4)
+        ax.grid()
+        despine(ax)
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, ncol=4, loc="upper center", frameon=False,
                bbox_to_anchor=(0.5, 1.04))
@@ -149,8 +162,8 @@ def fig_rate_accuracy(ev, out: Path):
 def fig_lighting(ev, out: Path):
     """E1: AP50 per lighting family/level, arms none vs spectrum_enh (+adaptive)."""
     fams = ["exposure", "lowlight", "haze", "nonuniform", "colortemp", "luminance_bin"]
-    arms = [("none", "none", "C7"), ("spectrum_enh", "spectrum_enh", "C0"),
-            ("adaptive", "adaptive", "C3")]
+    arms = [("none", "none", C_GRAY), ("spectrum_enh", "spectrum_enh", C_BLUE),
+            ("adaptive", "adaptive", C_VERM)]
     model = "DS2R_yolo26s_det"
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.4), sharey=True)
     for ax, fam in zip(axes.flat, fams):
@@ -164,13 +177,14 @@ def fig_lighting(ev, out: Path):
                       if e["level"] == lv]
                 v = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
                 vals.append(np.mean(v) if v else np.nan)
-            ax.bar(x + (i - 1) * w, vals, w, color=color,
-                   label=name if fam == fams[0] else None)
+            ax.bar(x + (i - 1) * w, vals, w, color=color, edgecolor="white",
+                   linewidth=0.5, label=name if fam == fams[0] else None)
         ax.set_xticks(x)
         ax.set_xticklabels([l.replace("lowlight_", "").replace("haze_", "") for l in lvls],
                            rotation=40, ha="right")
         ax.set_title(fam)
-        ax.grid(alpha=0.25, axis="y", lw=0.4)
+        ax.grid(axis="y")
+        despine(ax)
     axes[0][0].set_ylabel("AP$_{50}$")
     axes[1][0].set_ylabel("AP$_{50}$")
     handles, labels = axes[0][0].get_legend_handles_labels()
@@ -186,7 +200,8 @@ def fig_packet_loss(ev, out: Path):
     model = "DS2R_yolo26s_det"
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharey=True)
     for ax, codec in zip(axes, ("h264", "h265")):
-        for b, (color, name) in {1: ("C0", "random loss"), 5: ("C3", "bursty loss")}.items():
+        for b, (color, name) in {1: (C_BLUE, "random loss"),
+                                 5: (C_VERM, "bursty loss")}.items():
             ps, means, sds = [], [], []
             for p_ in [0.0, 0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]:
                 vals = []
@@ -203,12 +218,13 @@ def fig_packet_loss(ev, out: Path):
                 if vals:
                     ps.append(p_); means.append(np.mean(vals)); sds.append(np.std(vals))
             if ps:
-                ax.errorbar(ps, means, yerr=sds, color=color, marker="o", ms=3, lw=1,
-                            capsize=2, label=name)
-        ax.set_title(codec.upper())
+                ax.errorbar(ps, means, yerr=sds, color=color, marker="o", ms=3.5,
+                            lw=1.2, elinewidth=0.8, capsize=2.5, label=name)
+        ax.set_title({"h264": "H.264", "h265": "H.265"}[codec])
         ax.set_xscale("symlog", linthresh=0.001)
         ax.set_xlabel("packet-loss probability $p$")
-        ax.grid(alpha=0.25, lw=0.4)
+        ax.grid()
+        despine(ax)
     axes[0].set_ylabel("AP$_{50}$")
     axes[0].legend(frameon=False)
     fig.tight_layout()
@@ -238,15 +254,16 @@ def fig_video_codec(ev, out: Path):
         pts.sort()
         if pts:
             ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, marker=mk,
-                    ms=3, lw=1, label=name)
+                    ms=3.5, lw=1.2, label=name)
             for kb, ap, tag in pts:
                 if tag:
-                    ax.annotate(tag, (kb, ap), fontsize=5, xytext=(2, 2),
-                                textcoords="offset points")
+                    ax.annotate(tag, (kb, ap), fontsize=5.5, color="0.35",
+                                xytext=(2, 2), textcoords="offset points")
     ax.set_xscale("log")
     ax.set_xlabel("achieved video bitrate (kbps)")
     ax.set_ylabel("AP$_{50}$")
-    ax.grid(alpha=0.25, lw=0.4)
+    ax.grid()
+    despine(ax)
     ax.legend(frameon=False)
     fig.tight_layout()
     fig.savefig(out / "fig_video_codec.pdf")
@@ -276,34 +293,37 @@ def fig_outline(ev, out: Path):
         if not plain and not caps:
             continue
         if plain:
-            ax.plot([p[0] for p in plain], [p[1] for p in plain], "o-", ms=3,
-                    lw=1, color="C0")
+            ax.plot([p[0] for p in plain], [p[1] for p in plain], "o-", ms=3.5,
+                    lw=1.2, color=C_BLUE)
             ax2 = ax.twinx()
             pay = [(p[0], p[2]) for p in plain if p[2] is not None]
             if pay:
-                ax2.semilogy([p[0] for p in pay], [p[1] for p in pay], "s--", ms=2.5,
-                             lw=0.8, color="C3")
+                ax2.semilogy([p[0] for p in pay], [p[1] for p in pay], "s--", ms=3,
+                             lw=1, color=C_VERM)
                 if ax is axes[-1]:
-                    ax2.set_ylabel("payload bytes/frame", color="C3")
-                ax2.tick_params(axis="y", colors="C3")
+                    ax2.set_ylabel("payload bytes/frame", color=C_VERM)
+                ax2.tick_params(axis="y", colors=C_VERM)
+                despine(ax2, ("top",))
         for cap, ap in caps:
-            ax.plot(1.5, ap, "D", ms=3.5, color="C2")
+            ax.plot(1.5, ap, "D", ms=4, color=C_GREEN)
             ax.annotate(f"v{cap}", (1.5, ap), textcoords="offset points",
-                        xytext=(6, -2), fontsize=5.5, color="C2")
+                        xytext=(6, -2), fontsize=5.5, color=C_GREEN)
         if dep:
-            ax.plot(dep[0], dep[1], "*", ms=8, color="C2")
+            ax.plot(dep[0], dep[1], "*", ms=9, color=C_GREEN)
         ax.set_title(MODEL_SHORT[model])
         ax.set_xlabel("simplification $\\varepsilon$ (px)")
-        ax.grid(alpha=0.25, lw=0.4)
+        ax.grid()
+        despine(ax, ("top",))
     axes[0].set_ylabel("mask AP$_{50}$")
     from matplotlib.lines import Line2D
     fig.legend(handles=[
-        Line2D([], [], color="C0", marker="o", ms=3, lw=1, label="mask AP$_{50}$"),
-        Line2D([], [], color="C2", marker="*", ms=8, lw=0, label="deployed"),
-        Line2D([], [], color="C3", marker="s", ms=2.5, lw=0.8, ls="--",
+        Line2D([], [], color=C_BLUE, marker="o", ms=3.5, lw=1.2,
+               label="mask AP$_{50}$"),
+        Line2D([], [], color=C_GREEN, marker="*", ms=9, lw=0, label="deployed"),
+        Line2D([], [], color=C_VERM, marker="s", ms=3, lw=1, ls="--",
                label="payload")],
         ncol=3, loc="upper center", frameon=False, bbox_to_anchor=(0.5, 1.06),
-        fontsize=6)
+        fontsize=6.5)
     fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(out / "fig_outline.pdf")
     plt.close(fig)
