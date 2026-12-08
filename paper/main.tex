@@ -338,9 +338,12 @@ backend --- YOLO26s-det at 10.4\,ms median (96\,fps) vs.\ 18.7\,ms (51\,fps) on
 PyTorch-MPS and 45\,ms (22\,fps) on CPU --- making real-time segmentation-assisted
 detection feasible on a laptop NPU alone.
 Outline simplification~\cite{douglas1973} (Fig.~\ref{fig:outline}):
-$\varepsilon{\le}5$\,px or a 32-vertex cap costs $\le$0.15\,pt mask AP while shrinking
-per-frame payloads from a $\sim$58\,KB JPEG frame to a $\sim$0.5--1.3\,KB
-world-update (compressed $\sim$0.4--0.6\,KB) --- roughly two orders of magnitude.
+the deployed setting ($\varepsilon{=}1.5$\,px, 48-vertex cap) is measurably free
+(mask AP$_{50}$ 0.571, unchanged vs.\ unsimplified); even an aggressive
+$\varepsilon{=}8$\,px or a 16-vertex cap costs $\le$0.7\,pt. Meanwhile the payload
+curve drops over two orders of magnitude --- from a $\sim$58\,KB JPEG frame to a
+$\sim$0.5--1.3\,KB world-update (compressed $\sim$0.4--0.6\,KB) --- so the model's
+answer is nearly free to transmit.
 The live pipeline (MPS, 350-frame run) sustains 45\,fps with enhancement off and
 25\,fps with spectrum\_enh on for detection; the segmentation pipeline runs at
 35\,fps / 21\,fps respectively, already real-time before moving inference to CoreML.
@@ -356,7 +359,11 @@ The live pipeline (MPS, 350-frame run) sustains 45\,fps with enhancement off and
 \centering
 \includegraphics[width=\textwidth]{figures/fig_outline.pdf}
 \caption{Outline mode: mask AP$_{50}$ vs.\ polygon simplification tolerance
-(solid) and per-frame payload (dashed, right axis).}
+$\varepsilon$ (solid, left axis) and per-frame payload bytes (dashed, right axis)
+for the three segmentation models. Star = deployed operating point
+($\varepsilon{=}1.5$\,px, 48-vertex cap); diamonds = vertex-capped variants at
+$\varepsilon{=}1.5$\,px. Accuracy is flat while payload falls two orders of
+magnitude.}
 \label{fig:outline}
 \end{figure*}
 

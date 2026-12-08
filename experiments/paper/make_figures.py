@@ -110,6 +110,8 @@ def fig_rate_accuracy(ev, out: Path):
     """E2a: AP50 vs bpp per codec, one panel per model (det + seg)."""
     models = DET_MODELS + SEG_MODELS
     fig, axes = plt.subplots(2, 4, figsize=(7.2, 3.6), sharey=True)
+    for ax in axes.flat[len(models):]:
+        ax.set_visible(False)
     for col, model in enumerate(models):
         ax = axes[col // 4][col % 4]
         clean = sel(ev, family="clean", model=model)
@@ -150,8 +152,8 @@ def fig_lighting(ev, out: Path):
     arms = [("none", "none", "C7"), ("spectrum_enh", "spectrum_enh", "C0"),
             ("adaptive", "adaptive", "C3")]
     model = "DS2R_yolo26s_det"
-    fig, axes = plt.subplots(1, len(fams), figsize=(7.2, 2.0), sharey=True)
-    for ax, fam in zip(axes, fams):
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.4), sharey=True)
+    for ax, fam in zip(axes.flat, fams):
         lvls = sorted({e["level"] for e in sel(ev, family=fam, model=model)})
         x = np.arange(len(lvls))
         w = 0.26
@@ -162,15 +164,19 @@ def fig_lighting(ev, out: Path):
                       if e["level"] == lv]
                 v = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
                 vals.append(np.mean(v) if v else np.nan)
-            ax.bar(x + (i - 1) * w, vals, w, color=color, label=name if fam == "exposure" else None)
+            ax.bar(x + (i - 1) * w, vals, w, color=color,
+                   label=name if fam == fams[0] else None)
         ax.set_xticks(x)
         ax.set_xticklabels([l.replace("lowlight_", "").replace("haze_", "") for l in lvls],
-                           rotation=45, ha="right")
+                           rotation=40, ha="right")
         ax.set_title(fam)
         ax.grid(alpha=0.25, axis="y", lw=0.4)
-    axes[0].set_ylabel("AP$_{50}$")
-    axes[0].legend(frameon=False)
-    fig.tight_layout()
+    axes[0][0].set_ylabel("AP$_{50}$")
+    axes[1][0].set_ylabel("AP$_{50}$")
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, ncol=3, loc="upper center", frameon=False,
+               bbox_to_anchor=(0.5, 1.02))
+    fig.tight_layout(rect=[0, 0, 1, 0.97])
     fig.savefig(out / "fig_lighting.pdf")
     plt.close(fig)
 
@@ -251,30 +257,54 @@ def fig_outline(ev, out: Path):
     """E4: segm AP50 vs outline simplification + payload bytes."""
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.2), sharey=True)
     for ax, model in zip(axes, SEG_MODELS):
-        pts = []
+        plain, caps, dep = [], [], None
         for e in sel(ev, family="outline", model=model, iou="segm"):
             ap = mval(e, "AP50")
-            eps = e["cond"].get("eps")
-            pay = mval(e, "payload_bytes_per_frame")
+            eps = e["cond"].get("eps_px")
+            cap = e["cond"].get("max_vertices", 0)
+            pay = mval(e, "payload_deflate_bytes_per_frame") or \
+                  mval(e, "payload_bytes_per_frame")
             if ap is None or eps is None:
                 continue
-            pts.append((eps, ap, pay))
-        pts.sort()
-        if not pts:
+            if e["level"] == "deployed":
+                dep = (eps, ap, pay)
+            elif cap >= 10**8:
+                plain.append((eps, ap, pay))
+            else:
+                caps.append((cap, ap))
+        plain.sort()
+        if not plain and not caps:
             continue
-        ax.plot([p[0] for p in pts], [p[1] for p in pts], "o-", ms=3, lw=1, color="C0")
-        ax2 = ax.twinx()
-        pay = [p[2] for p in pts if p[2] is not None]
-        if pay:
-            ax2.semilogy([p[0] for p in pts if p[2] is not None], pay, "s--", ms=2.5,
-                         lw=0.8, color="C3")
-            ax2.set_ylabel("payload bytes/frame", color="C3") if ax is axes[-1] else None
-            ax2.tick_params(axis="y", colors="C3")
+        if plain:
+            ax.plot([p[0] for p in plain], [p[1] for p in plain], "o-", ms=3,
+                    lw=1, color="C0")
+            ax2 = ax.twinx()
+            pay = [(p[0], p[2]) for p in plain if p[2] is not None]
+            if pay:
+                ax2.semilogy([p[0] for p in pay], [p[1] for p in pay], "s--", ms=2.5,
+                             lw=0.8, color="C3")
+                if ax is axes[-1]:
+                    ax2.set_ylabel("payload bytes/frame", color="C3")
+                ax2.tick_params(axis="y", colors="C3")
+        for cap, ap in caps:
+            ax.plot(1.5, ap, "D", ms=3.5, color="C2")
+            ax.annotate(f"v{cap}", (1.5, ap), textcoords="offset points",
+                        xytext=(6, -2), fontsize=5.5, color="C2")
+        if dep:
+            ax.plot(dep[0], dep[1], "*", ms=8, color="C2")
         ax.set_title(MODEL_SHORT[model])
         ax.set_xlabel("simplification $\\varepsilon$ (px)")
         ax.grid(alpha=0.25, lw=0.4)
     axes[0].set_ylabel("mask AP$_{50}$")
-    fig.tight_layout()
+    from matplotlib.lines import Line2D
+    fig.legend(handles=[
+        Line2D([], [], color="C0", marker="o", ms=3, lw=1, label="mask AP$_{50}$"),
+        Line2D([], [], color="C2", marker="*", ms=8, lw=0, label="deployed"),
+        Line2D([], [], color="C3", marker="s", ms=2.5, lw=0.8, ls="--",
+               label="payload")],
+        ncol=3, loc="upper center", frameon=False, bbox_to_anchor=(0.5, 1.06),
+        fontsize=6)
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(out / "fig_outline.pdf")
     plt.close(fig)
 
