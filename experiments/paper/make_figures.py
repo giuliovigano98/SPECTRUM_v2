@@ -404,6 +404,97 @@ def tab_profiles(ev, out: Path):
         f.write("\\bottomrule\n\\end{tabular}\n")
 
 
+def _model_specs() -> dict[str, dict]:
+    """base model_id -> params/gflops from the registry model catalogue
+    (metadata is stored on export rows; identical across formats)."""
+    path = REPO / "experiments" / "registry" / "models.csv"
+    out = {}
+    for r in csv.DictReader(open(path)):
+        base = r["model_id"].split("@")[0]
+        if base in out:
+            continue
+        try:
+            out[base] = {"arch": r["architecture"], "size": r["size"],
+                         "task": r["task"], "params": float(r["params"]) / 1e6,
+                         "gflops": float(r["gflops"])}
+        except (KeyError, ValueError):
+            continue
+    # base models never exported -> not in models.csv; specs measured with
+    # ultralytics get_flops@640 / parameter count on runs_v2 weights (Dec 2026)
+    out.setdefault("DS2R_rtdetrl_det", {"arch": "rtdetr", "size": "l", "task": "det",
+                                       "params": 32.8, "gflops": 109.9})
+    out.setdefault("DS2R_yolo11s_det", {"arch": "yolo11", "size": "s", "task": "det",
+                                       "params": 9.4, "gflops": 21.7})
+    out.setdefault("DS2R_yolo11s_seg", {"arch": "yolo11", "size": "s", "task": "seg",
+                                       "params": 10.1, "gflops": 33.2})
+    return out
+
+
+def fig_models(ev, out: Path):
+    """E0: clean AP50 vs GFLOPs per model; colour = family, marker = task."""
+    specs = _model_specs()
+    fam_color = {"yolo26": C_BLUE, "yolo11": C_GREEN, "rtdetr": C_VERM}
+    fig, ax = plt.subplots(figsize=(4.6, 3.0))
+    for model, s in specs.items():
+        es = sel(ev, family="clean", model=model, iou="bbox")
+        ap = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
+        if not ap:
+            continue
+        color = next((c for k, c in fam_color.items() if s["arch"].startswith(k)),
+                     C_GRAY)
+        mk = "o" if s["task"] == "det" else "s"
+        ax.plot(s["gflops"], ap[0], marker=mk, ms=6, color=color,
+                mec="white", mew=0.6, zorder=3)
+        short = MODEL_SHORT.get(model, model.replace("DS2R_", ""))
+        ax.annotate(short, (s["gflops"], ap[0]), textcoords="offset points",
+                    xytext=(5, 3), fontsize=6)
+    ax.set_xscale("log")
+    ax.set_ylim(0.54, 0.645)
+    ax.set_xlabel("GFLOPs @640px")
+    ax.set_ylabel("clean AP$_{50}$ (DS2-R test)")
+    ax.grid()
+    despine(ax)
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color=c, marker="o", lw=0, ms=6,
+                      label={"yolo26": "YOLO26", "yolo11": "YOLO11",
+                             "rtdetr": "RT-DETR"}[k])
+               for k, c in fam_color.items()]
+    handles += [Line2D([], [], color="0.4", marker="o", lw=0, ms=6, label="detection"),
+                Line2D([], [], color="0.4", marker="s", lw=0, ms=6, label="segmentation")]
+    ax.legend(handles=handles, frameon=False, fontsize=6.5, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(out / "fig_models.pdf")
+    plt.close(fig)
+
+
+def tab_models(ev, out: Path):
+    """Model catalogue table: arch, task, params, GFLOPs, file size, clean AP50."""
+    specs = _model_specs()
+    with open(out / "tab_models.tex", "w") as f:
+        f.write("\\begin{tabular}{lllrrrrr}\n\\toprule\n")
+        f.write("Model & arch. & task & params (M) & GFLOPs & AP$_{50}$ & "
+                "fps (MPS) & fps (CoreML) \\\\\n\\midrule\n")
+        for model in DET_MODELS + SEG_MODELS + ["DS2R_yolo11s_det",
+                                                "DS2R_yolo11s_seg"]:
+            s = specs.get(model)
+            if not s:
+                continue
+            es = sel(ev, family="clean", model=model, iou="bbox")
+            ap = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
+            fps = {}
+            for b in ("torch-mps", "coreml-fp16"):
+                le = [e for e in sel(ev, family="latency", model=model,
+                                     split=None, iou=None)
+                      if e["level"] == b or e["cond"].get("backend") == b]
+                v = mval(le[0], "throughput_fps") if le else None
+                fps[b] = f"{v:.0f}" if v else "--"
+            ap_str = f"{ap[0]:.3f}" if ap else "--"
+            f.write(f"{MODEL_SHORT[model]} & {s['arch']} & {s['task']} & "
+                    f"{s['params']:.1f} & {s['gflops']:.1f} & {ap_str} & "
+                    f"{fps['torch-mps']} & {fps['coreml-fp16']} \\\\\n")
+        f.write("\\bottomrule\n\\end{tabular}\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=REPO / "paper" / "figures")
@@ -416,7 +507,9 @@ def main() -> None:
     fig_packet_loss(ev, a.out)
     fig_video_codec(ev, a.out)
     fig_outline(ev, a.out)
+    fig_models(ev, a.out)
     tab_clean(ev, a.out)
+    tab_models(ev, a.out)
     tab_latency(ev, a.out)
     tab_profiles(ev, a.out)
     print(f"[figs] written to {a.out}")

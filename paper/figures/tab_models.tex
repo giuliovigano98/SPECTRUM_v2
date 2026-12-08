@@ -1,0 +1,15 @@
+\begin{tabular}{lllrrrrr}
+\toprule
+Model & arch. & task & params (M) & GFLOPs & AP$_{50}$ & fps (MPS) & fps (CoreML) \\
+\midrule
+Y26n & yolo26 & det & 2.5 & 6.1 & 0.585 & 64 & 112 \\
+Y26s & yolo26 & det & 10.0 & 22.8 & 0.588 & 51 & 96 \\
+Y26m & yolo26 & det & 21.8 & 75.1 & 0.618 & 30 & 57 \\
+RT-DETR & rtdetr & det & 32.8 & 109.9 & 0.628 & 18 & -- \\
+Y26n-seg & yolo26 & seg & 3.1 & 10.4 & 0.566 & 51 & 97 \\
+Y26s-seg & yolo26 & seg & 11.4 & 37.4 & 0.593 & 39 & 76 \\
+Y26m-seg & yolo26 & seg & 27.0 & 132.2 & 0.602 & 20 & 43 \\
+Y11s & yolo11 & det & 9.4 & 21.7 & 0.572 & 48 & -- \\
+Y11s-seg & yolo11 & seg & 10.1 & 33.2 & 0.560 & 39 & -- \\
+\bottomrule
+\end{tabular}
