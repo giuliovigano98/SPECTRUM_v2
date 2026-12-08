@@ -233,39 +233,43 @@ def fig_packet_loss(ev, out: Path):
 
 
 def fig_video_codec(ev, out: Path):
-    """E2b: AP50 vs achieved kbps for video codecs (incl. downscaled)."""
+    """E2b: AP50 vs achieved kbps; one panel per codec, marker = resolution."""
     model = "DS2R_yolo26s_det"
-    fig, ax = plt.subplots(figsize=(3.5, 2.4))
+    RES_MK = {720: "o", 540: "^", 360: "s"}
+    codecs = ["h264", "h265", "av1"]
     src = sel(ev, dataset="SPECTRUM-video", family="source", model=model)
     s_ap = [mval(e, "AP50") for e in src if mval(e, "AP50") is not None]
-    if s_ap:
-        ax.axhline(np.mean(s_ap), color="0.5", lw=0.7, ls=":", label="source")
-    for codec, (color, mk, name) in CODEC_STYLE.items():
-        if codec == "jpeg":
-            continue
-        pts = []
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.2), sharey=True)
+    for ax, codec in zip(axes, codecs):
+        color, _, name = CODEC_STYLE[codec]
+        if s_ap:
+            ax.axhline(np.mean(s_ap), color="0.55", lw=0.8, ls=":")
+        by_res: dict[int, list] = defaultdict(list)
         for e in sel(ev, dataset="SPECTRUM-video", family="video_codec", model=model,
                      cond_key="codec", cond_val=codec):
             ap, kb = mval(e, "AP50"), mval(e, "kbps_achieved")
+            res = e["cond"].get("height", 720)
             if ap is None or kb is None:
                 continue
-            res_tag = "" if not e["cond"].get("height") else f"{e['cond']['height']}p"
-            pts.append((kb, ap, res_tag))
-        pts.sort()
-        if pts:
-            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color, marker=mk,
-                    ms=3.5, lw=1.2, label=name)
-            for kb, ap, tag in pts:
-                if tag:
-                    ax.annotate(tag, (kb, ap), fontsize=5.5, color="0.35",
-                                xytext=(2, 2), textcoords="offset points")
-    ax.set_xscale("log")
-    ax.set_xlabel("achieved video bitrate (kbps)")
-    ax.set_ylabel("AP$_{50}$")
-    ax.grid()
-    despine(ax)
-    ax.legend(frameon=False)
-    fig.tight_layout()
+            by_res[res].append((kb, ap))
+        for res in sorted(by_res, reverse=True):
+            pts = sorted(by_res[res])
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=color,
+                    marker=RES_MK.get(res, "o"), ms=4, lw=1.1,
+                    label=f"{res}p" if codec == codecs[0] else None)
+        ax.set_xscale("log")
+        ax.set_title(name)
+        ax.set_xlabel("achieved video bitrate (kbps)")
+        ax.grid()
+        despine(ax)
+    axes[0].set_ylabel("AP$_{50}$")
+    handles, labels = axes[0].get_legend_handles_labels()
+    from matplotlib.lines import Line2D
+    handles.append(Line2D([], [], color="0.55", lw=0.8, ls=":"))
+    labels.append("source")
+    fig.legend(handles, labels, ncol=4, loc="upper center", frameon=False,
+               bbox_to_anchor=(0.5, 1.06))
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
     fig.savefig(out / "fig_video_codec.pdf")
     plt.close(fig)
 
