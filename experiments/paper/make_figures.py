@@ -46,7 +46,17 @@ MODEL_SHORT = {"DS2R_yolo26n_det": "Y26n", "DS2R_yolo26s_det": "Y26s",
 def load_evals() -> dict[str, dict]:
     """eval_id -> {model_id, dataset, split, iou_type, family, level, arm, cond, metrics{}}"""
     ev: dict[str, dict] = {}
-    with open(registry.EVAL_CSV) as f:
+    csv_path = registry.EVAL_CSV
+    if not csv_path.exists():
+        gz = csv_path.with_suffix(csv_path.suffix + ".gz")
+        if gz.exists():
+            import gzip
+            f = gzip.open(gz, "rt")
+        else:
+            raise FileNotFoundError(f"no registry CSV at {csv_path} or {gz}")
+    else:
+        f = open(csv_path)
+    with f:
         for r in csv.DictReader(f):
             e = ev.setdefault(r["eval_id"], {
                 "model_id": r["model_id"], "dataset": r["dataset"], "split": r["split"],

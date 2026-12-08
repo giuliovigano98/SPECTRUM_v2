@@ -94,6 +94,23 @@ DIR`: `--limit` is only accepted together with `--scratch`, so smoke runs never
 write to the real registry. Every test-set evaluation is recorded in
 `experiments/registry/test_access_log.csv`.
 
+## Verifying the numbers
+
+Every figure and table in `paper/` regenerates from the shipped registry:
+
+```bash
+python -m experiments.paper.make_figures   # writes paper/figures/*
+```
+
+`make_figures.py` reads `experiments/registry/evaluations.csv` if present,
+otherwise falls back to the shipped `evaluations.csv.gz` --- no manual
+decompression needed. To audit a specific metric, unzip the registry
+(`gunzip -k experiments/registry/evaluations.csv.gz`) and filter rows by
+`eval_id`, `condition_family` and `metric`; pre-audit and `audit_v2` rows are
+both present. Model weights for re-running inference are attached to the
+GitHub release `v1.0-artifacts`; per-image predictions and bootstrap curves
+(21 GB) are available on request pending a public archive.
+
 ## SPECTRUM Live
 
 See `spectrum_live/README.md`. The "see-through-walls" view is a geolocated AR
