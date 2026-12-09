@@ -115,3 +115,6 @@ GitHub release `v1.0-artifacts`; per-image predictions and bootstrap curves
 
 See `spectrum_live/README.md`. The "see-through-walls" view is a geolocated AR
 overlay of tracked objects on the HUD; it is not imaging through walls.
+
+## Project Diagram
+[![Architecture diagram of giuliovigano98/spectrum_v2](https://gitdiagram.com/giuliovigano98/spectrum_v2/diagram.png)](https://gitdiagram.com/giuliovigano98/spectrum_v2?utm_source=readme&utm_medium=picture)
