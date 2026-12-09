@@ -19,8 +19,9 @@
 A Frozen-Protocol Evaluation of Detection and Segmentation Under\\
 Lighting, Compression and Packet Loss}
 
-\author{Giulio~Stefano~Maria~Vigan\`o}
+\author{Giulio~Stefano~Maria~Vigan\`o\corref{cor1}}
 \ead{giuliosmvigano@gmail.com}
+\cortext[cor1]{Corresponding author.}
 \author{Brahim~El~Boudani}
 \ead{elboudani@lsbu.ac.uk}
 \author{Anastasios~Dagiuklas}
@@ -169,7 +170,7 @@ axis. This produces directly actionable numbers for systems that cannot change
 the encoder.
 
 \subsection{Streaming under network loss}
-Burst-loss channels are classically modelled after Gilbert--Elliott~\cite{elliott1963};
+Burst-loss channels are classically modelled after Gilbert--Elliott~\cite{gilbert1960,elliott1963};
 MPEG-TS over datagrams~\cite{iso13818} remains the standard tactical transport.
 Error propagation in predictive video coding means a single lost packet can damage
 every frame that depends on it until the next recovery point, so GOP length and
@@ -382,7 +383,11 @@ condition$\times$arm cells. \textbf{E2b} is video compression on SPECTRUM-video:
 three codecs across bitrate targets and three input resolutions
 (720p/540p/360p). \textbf{E3} is packet loss over MPEG-TS: a
 codec $\times$ loss-probability $\times$ burst-mode $\times$ seed grid, plus
-short-GOP and intra-refresh ablations and six cited link profiles P1--P5.
+short-GOP and intra-refresh ablations and six cited link profiles P1--P5
+(private 5G~\cite{muzaffar2020dronet}, 3GPP cell-edge
+streaming~\cite{etsi22125}, LEO SATCOM~\cite{kassem2022starlink,michel2022starlink},
+tactical UHF relay~\cite{lapic2013dil}, and a synthetic jammed stress test
+evaluated at two loss levels, P5a/P5b).
 \textbf{E4} is deployment: ONNX/CoreML export accuracy, five-backend latency,
 the polygon-outline simplification sweep, and end-to-end live pipeline runs.
 
@@ -642,7 +647,9 @@ second), and bursty loss beats random loss for both codecs in each half (H.265
 at $p{=}0.2$: burst 0.25/0.44 vs.\ random 0.08/0.04). The inversion and the
 burst advantage are therefore properties of the bitstreams, not of the scene.
 
-Table~\ref{tab:profiles} maps the six cited link profiles to expected accuracy.
+Table~\ref{tab:profiles} maps the six link profiles
+\cite{muzaffar2020dronet,etsi22125,kassem2022starlink,michel2022starlink,lapic2013dil}
+to expected accuracy.
 The P5 stress profiles still deliver $\sim$0.4\,AP$_{50}$, evidence that a
 stream of mostly-frozen frames remains tactically useful, a point
 Section~\ref{sec:discussion} returns to.
@@ -839,6 +846,28 @@ number are released with the paper.
 The authors thank the annotators who produced the Task-B ground truth and audit.
 All experiments ran on consumer Apple-silicon hardware; no external compute grant
 was used.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Giulio Stefano Maria Vigan\`o}: Conceptualization, Methodology,
+Software, Data curation, Investigation, Writing -- original draft,
+Visualization. \textbf{Brahim El Boudani}: Supervision, Writing -- review \&
+editing. \textbf{Anastasios Dagiuklas}: Supervision, Writing -- review \&
+editing, Project administration.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported
+in this paper.
+
+\section*{Data Availability}
+The evaluation pipeline, frozen protocol, metrics registry, model manifests and
+analysis scripts are released with this article. The DS2 source imagery is
+subject to its original licence and cannot be redistributed; the leakage-free
+DS2-R re-split is fully reproducible from the released code and manifest, and
+the underlying data can be obtained from the original provider. The
+VisDrone-VID sequences are publicly available from the VisDrone benchmark
+\cite{zhu2021visdrone}. All numerical results can be recomputed from the
+registry alone.
 
 \clearpage
 \bibliographystyle{elsarticle-num}

@@ -1,0 +1,5 @@
+- Detector accuracy survives compression to ~0.3 bpp, then collapses at a knee.
+- Bursty packet loss harms detection less than random loss at equal rate.
+- H.264 outlives H.265 under packet loss, inverting the loss-free codec ranking.
+- A neural enhancer reduces detection accuracy; luma-gated tone mapping helps.
+- Polygon outlines preserve mask AP while shrinking payloads ~100x.
