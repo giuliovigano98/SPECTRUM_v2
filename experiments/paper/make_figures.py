@@ -101,8 +101,10 @@ def sel(evals, *, dataset="DS2R", split="test", family=None, model=None, iou="bb
             continue
         if iou is not None and e["iou_type"] != iou:
             continue
-        if family is not None and e["family"] != family:
-            continue
+        if family is not None:
+            fams = family if isinstance(family, (list, tuple)) else [family]
+            if e["family"] not in fams:
+                continue
         if model is not None and e["model_id"] != model:
             continue
         if arm is not None and e["arm"] != arm:
@@ -163,13 +165,13 @@ def fig_lighting(ev, out: Path):
     """E1: AP50 per lighting family/level, arms none vs spectrum_enh (+adaptive)."""
     fams = ["exposure", "lowlight", "haze", "nonuniform", "colortemp", "luminance_bin"]
     arms = [("none", "none", C_GRAY), ("spectrum_enh", "spectrum_enh", C_BLUE),
-            ("adaptive", "adaptive", C_VERM)]
+            ("adaptive", "adaptive", C_VERM), ("zerodce_pp", "Zero-DCE++", C_PURPLE)]
     model = "DS2R_yolo26s_det"
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 3.4), sharey=True)
     for ax, fam in zip(axes.flat, fams):
         lvls = sorted({e["level"] for e in sel(ev, family=fam, model=model)})
         x = np.arange(len(lvls))
-        w = 0.26
+        w = 0.2
         for i, (arm, name, color) in enumerate(arms):
             vals = []
             for lv in lvls:
@@ -177,7 +179,7 @@ def fig_lighting(ev, out: Path):
                       if e["level"] == lv]
                 v = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
                 vals.append(np.mean(v) if v else np.nan)
-            ax.bar(x + (i - 1) * w, vals, w, color=color, edgecolor="white",
+            ax.bar(x + (i - 1.5) * w, vals, w, color=color, edgecolor="white",
                    linewidth=0.5, label=name if fam == fams[0] else None)
         ax.set_xticks(x)
         ax.set_xticklabels([l.replace("lowlight_", "").replace("haze_", "") for l in lvls],
@@ -192,6 +194,48 @@ def fig_lighting(ev, out: Path):
                bbox_to_anchor=(0.5, 1.02))
     fig.tight_layout(rect=[0, 0, 1, 0.97])
     fig.savefig(out / "fig_lighting.pdf")
+    plt.close(fig)
+
+
+def fig_arms(ev, out: Path):
+    """E1 enhancement arms summary: mean AP50 across conditions; haze-only incl. DCP."""
+    fams = ["exposure", "lowlight", "haze", "nonuniform", "colortemp", "luminance_bin"]
+    model = "DS2R_yolo26s_det"
+    order = [("none", "unmodified", C_GRAY), ("sat_only", "sat only", C_GREEN),
+             ("clahe_only", "CLAHE", C_BLUE), ("spectrum_enh", "spectrum_enh", C_BLUE),
+             ("adaptive", "adaptive", C_VERM), ("zerodce_pp", "Zero-DCE++", C_PURPLE)]
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.4), sharex=True)
+    means = []
+    for arm, name, color in order:
+        vals = []
+        for e in sel(ev, family=fams, model=model, arm=arm):
+            v = mval(e, "AP50")
+            if v is not None:
+                vals.append(v)
+        means.append(np.mean(vals) if vals else np.nan)
+    axes[0].barh([n for _, n, _ in order], means,
+                 color=[c for _, _, c in order], edgecolor="white")
+    axes[0].set_title("all lighting conditions")
+    axes[0].set_xlabel("mean AP$_{50}$")
+    axes[0].grid(axis="x")
+    despine(axes[0])
+    haze_order = order + [("dcp", "DCP dehaze", "#E69F00")]
+    hmeans = []
+    for arm, name, color in haze_order:
+        vals = []
+        for e in sel(ev, family="haze", model=model, arm=arm):
+            v = mval(e, "AP50")
+            if v is not None:
+                vals.append(v)
+        hmeans.append(np.mean(vals) if vals else np.nan)
+    axes[1].barh([n for _, n, _ in haze_order], hmeans,
+                 color=[c for _, _, c in haze_order], edgecolor="white")
+    axes[1].set_title("haze conditions only")
+    axes[1].set_xlabel("mean AP$_{50}$")
+    axes[1].grid(axis="x")
+    despine(axes[1])
+    fig.tight_layout()
+    fig.savefig(out / "fig_arms.pdf")
     plt.close(fig)
 
 
@@ -504,6 +548,7 @@ def main() -> None:
     print(f"[figs] {len(ev)} evaluations loaded")
     fig_rate_accuracy(ev, a.out)
     fig_lighting(ev, a.out)
+    fig_arms(ev, a.out)
     fig_packet_loss(ev, a.out)
     fig_video_codec(ev, a.out)
     fig_outline(ev, a.out)
