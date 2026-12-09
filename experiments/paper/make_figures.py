@@ -387,6 +387,9 @@ def tab_clean(ev, out: Path):
             continue
         by = {}
         for e in es:
+            extra = {k for k in e["cond"] if k not in ("family", "level", "arm", "gt")}
+            if extra:
+                continue  # canonical rows only: skip nms_mode/tau variant rows
             by[e["iou_type"]] = e
         cells = []
         for t in ("bbox", "segm"):

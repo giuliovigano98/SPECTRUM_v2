@@ -451,11 +451,11 @@ Table~\ref{tab:clean} reports clean-test accuracy on the audited GT, and
 Fig.~\ref{fig:models} places the same models on the accuracy--efficiency plane.
 
 RT-DETR-L is the most accurate model (AP 0.466 / AP$_{50}$ 0.628) but also the
-heaviest (32.8\,M params, 110 GFLOPs); YOLO26m-det follows (0.449 / 0.621) and
+heaviest (32.8\,M params, 110 GFLOPs); YOLO26m-det follows (0.446 / 0.618) and
 the s/n variants trail it in size order, as expected. Two observations matter
 for what follows. First, segmentation does not uniformly pay for its masks:
-YOLO26s-seg \emph{outperforms} its detection twin on boxes (AP$_{50}$ 0.605
-vs.\ 0.592), while n-seg loses 1.6\,pt: the pre-registered hypothesis
+YOLO26s-seg \emph{outperforms} its detection twin on boxes (AP$_{50}$ 0.593
+vs.\ 0.588), while n-seg loses 1.9\,pt: the pre-registered hypothesis
 ``$\le$1\,pt segmentation penalty'' holds only on average. Second, the
 efficiency ordering is not the accuracy ordering: at 6\,GFLOPs YOLO26n reaches
 AP$_{50}$ 0.585, within 4.3\,pt of RT-DETR at 18$\times$ the compute. On a
