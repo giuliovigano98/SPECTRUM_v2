@@ -43,7 +43,7 @@ Three findings stand out. \emph{(i)} Rate--accuracy is a knee, not a slope: AP h
 $\sim$0.3 to 0.5~bpp and collapses below $\sim$0.2~bpp; AV1 preserves detector accuracy at
 roughly $4\times$ lower bitrate than JPEG (BD-rate $-93.7$\%).
 \emph{(ii)} Against common intuition, \emph{bursty} packet loss degrades detection less
-than random loss at the same rate (AP$_{50}$ 0.42 vs.\ 0.22 at $p{=}0.2$), because damage
+than random loss at the same rate (AP$_{50}$ 0.43 vs.\ 0.22 at $p{=}0.2$), because damage
 concentrates in fewer GOPs; and H.264 is markedly more error-resilient than H.265,
 reversing the codec ranking that holds on loss-free links.
 \emph{(iii)} ``Send outlines, not pixels'': simplified polygon outlines preserve mask AP
@@ -76,8 +76,8 @@ JPEGs therefore answers a different question than the operator's.
 
 Published detector comparisons, including those on military datasets, almost always
 stop at the clean-image benchmark. The implicit assumption is that accuracy ordering is
-preserved through the channel, i.e., the best model on clean data is the best model
-on a jammed 100\,kbps link. Whether that assumption holds, for which degradations it
+preserved through the channel: the best model on clean data should also be the best
+model on a jammed 100\,kbps link. Whether that assumption holds, for which degradations it
 breaks, and what a designer should do about it, has to our knowledge never been
 quantified end-to-end for this use case.
 
@@ -86,7 +86,7 @@ answer changes engineering decisions. We retrain three model families, YOLO26
 (detection and segmentation, n/s/m sizes), YOLO11s and RT-DETR-L, on a
 leakage-controlled re-split of the DS2 military imagery dataset. We then subject the
 frozen models to a fully pre-registered evaluation of the conditions a fielded link
-imposes: eighteen lighting corruptions with four enhancement arms; thirty-four
+imposes: eighteen lighting corruptions with six enhancement arms; thirty-four
 still-image compression conditions across JPEG, H.264, H.265 and AV1; a live
 video-codec bitrate ladder including downscaled rungs; a Gilbert--Elliott packet-loss
 grid over MPEG-TS plus six cited link profiles; and a deployment suite covering
@@ -240,8 +240,8 @@ a FastAPI/WebSocket dashboard and a heads-up display.
 
 Two design elements matter for this study. First, an optional enhancement stage
 (\emph{spectrum\_enh}: CLAHE plus saturation boost) pre-processes frames whose
-measured luma falls below a threshold $\tau$ chosen on validation data only  
-it activates only where the image is genuinely dark, never on clean inputs.
+measured luma falls below a threshold $\tau$ chosen on validation data only,
+so it activates only where the image is genuinely dark, never on clean inputs.
 Second, an \emph{outline mode} replaces the video payload entirely: predicted
 polygons are simplified with Douglas--Peucker~\cite{douglas1973}, integer-rounded,
 and transmitted as a compact world-update the client renders over the operator's
@@ -372,11 +372,10 @@ $\Delta$mPC across the lighting grid (Q2); AP$_{50:95}$ vs.\ bpp and BD-rates
 \label{sec:expmap}
 Five experiment blocks cover the pipeline, each registered as condition families
 in the registry. \textbf{E0} is the clean baseline on DS2-R test and DS3-ext.
-\textbf{E1} applies six physically-motivated lighting families; exposure bias,
+\textbf{E1} applies six physically-motivated lighting families (exposure bias,
 low light with sensor noise, haze, non-uniform shadow, colour temperature and
-luminance bins; under five arms (unmodified, spectrum\_enh, adaptive,
-Zero-DCE++, CLAHE-only); \textbf{E1b} selects the adaptive luma threshold
-$\tau$ on validation data only. \textbf{E2a} is still-image compression:
+luminance bins), each under six enhancement arms plus the unmodified input;
+\textbf{E1b} selects the adaptive luma threshold $\tau$ on validation data only. \textbf{E2a} is still-image compression:
 four codecs (JPEG, H.264, H.265, AV1) over quality ladders covering 306
 condition$\times$arm cells. \textbf{E2b} is video compression on SPECTRUM-video:
 three codecs across bitrate targets and three input resolutions
@@ -482,7 +481,7 @@ which is why robustness results below emphasise the YOLO26 family.
 Tactical imagery is not shot in a studio. E1 applies six physically
 parameterised lighting families: exposure bias, low light with sensor noise,
 haze, non-uniform shadows, colour temperature, and luminance quantisation bins,
-each at graded severity, under four enhancement arms plus the unmodified
+each at graded severity, under six enhancement arms plus the unmodified
 input.
 
 Fig.~\ref{fig:lighting} shows the per-condition AP$_{50}$ for YOLO26s-det. The
@@ -503,8 +502,8 @@ Honest statistics temper the claim. The paired per-condition
 $\Delta$AP$_{50}$ (enhanced minus unmodified, 20 conditions) is $+0.76$\,pt
 mean for spectrum\_enh but with a \emph{negative} median ($-1.2$\,pt; Wilcoxon
 $p{=}0.19$): the mean is carried by large wins under severe low-light while
-mild conditions regress slightly. Enhancement helps \emph{where it is needed}
-  which is precisely what the luma gate exploits, and is not a free lunch
+mild conditions regress slightly. Enhancement helps \emph{where it is needed},
+which is precisely what the luma gate exploits, and it is not a free lunch
 across the board. Zero-DCE++'s $-6.0$\,pt decline, by contrast, is strongly
 significant ($p{<}0.0001$): the enhancer hallucinates structure that the
 detector reads as false positives.
@@ -605,7 +604,7 @@ produce (``frozen'' frames, replaced in display by the last decodable frame).
 Fig.~\ref{fig:loss} carries the headline: a \textbf{codec-resilience inversion}.
 Under \emph{random} loss H.264 degrades gracefully (AP$_{50}$ 0.46/0.41/0.22 at
 $p{=}$0.05/0.1/0.2) while H.265 collapses early (0.26/0.12/0.05), with 90\% of
-frames frozen at $p{=}0.2$ vs.\ H.264's 32\%. x265's bitstream propagates packet
+frames frozen at $p{=}0.2$ vs.\ H.264's 31\%. x265's bitstream propagates packet
 damage far wider than x264's, an effect large enough to reverse the codec
 ranking that holds for loss-free compression: the better compressor is the worse
 survivor.
@@ -617,7 +616,7 @@ touch nearly all of them. Intuition says bursts are the worst case, and the
 data says the opposite.
 
 Third, mitigations work: short GOPs (0.5\,s) and intra-refresh restore most
-accuracy at $p{=}0.2$ (AP$_{50}$ 0.38 to 0.45 where the baseline is 0.22),
+accuracy at $p{=}0.2$ (AP$_{50}$ 0.35 to 0.42 where the baseline is 0.22),
 because the decoder re-synchronises sooner and frozen spans shrink.
 
 Loss also re-shapes timing, not just accuracy. Frozen frames arrive on time
@@ -723,12 +722,12 @@ our study. \emph{(i) Compression}: give the model $\ge$0.3~bpp whenever the link
 allows; that is the knee below which AP is indistinguishable from clean;
 below $\sim$0.2~bpp no codec rescues it. \emph{(ii) Codec choice splits by
 regime}: on clean or lightly-lost links prefer AV1/H.265 (best AP per bit); once
-loss exceeds $\sim$5\% prefer H.264; its loss-free disadvantage becomes a
+loss exceeds $\sim$5\% prefer H.264: its loss-free disadvantage becomes a
 resilience advantage, and at $p{\ge}0.1$ the ranking inverts outright.
 \emph{(iii) Interleaving/FEC}: the burst-vs-random comparison doubles as a
 bound on what ideal interleaving can buy. If residual channel errors after FEC
 can be shaped into concentrated spans, H.264 at $p{=}0.2$ moves from
-AP$_{50}$ 0.33 toward 0.44, and H.265 from 0.05 toward 0.22; the potential gain
+AP$_{50}$ 0.22 toward 0.43, and H.265 from 0.05 toward 0.22; the potential gain
 is largest exactly where protection is cheapest, because interleaving costs
 memory and delay rather than bandwidth. Counter-intuitively, protecting
 uniformity is not protecting accuracy. \emph{(iv) Encoder resilience}: short GOPs or
@@ -741,7 +740,7 @@ Under random loss at $p{=}0.2$, roughly a third of sampled frames are decodable
 (H.264) yet AP$_{50}$ stays at 0.22 rather than collapsing proportionally: the
 model evaluated on a \emph{stale} frame still finds the object, because
 tactical scenes move slowly relative to GOP timescales. Temporal redundancy,
-not image quality, is what survives a jammed link; and it is exactly what
+not image quality, is what survives a jammed link, and it is exactly what
 outline mode exploits when the channel collapses entirely: outlines carry no
 pixels to lose.
 
@@ -749,7 +748,7 @@ pixels to lose.
 The lighting results carry a narrower lesson than ``enhance when dark'': gate
 on a measurement (luma $<\tau$, chosen on validation), use a tone operator
 whose failure mode is a no-op, and distrust neural enhancers under domain
-shift; Zero-DCE++ gained contrast and lost 10 points of mPC to hallucinated
+shift: Zero-DCE++ gained contrast and lost 10 points of mPC to hallucinated
 structure the detector believed.
 
 \subsection{Model choice under a channel}
@@ -757,7 +756,7 @@ The clean benchmark overstates the value of heavy models. On a loss-free link
 RT-DETR-L earns its compute; on a 10\%-loss link every model converges to
 whatever the channel delivers, and the accuracy gap between families shrinks
 below the codec gap. Where the channel is the bottleneck, compute should move
-to resilience (encoder settings, FEC shape, outline mode) before to parameters.
+to resilience (encoder settings, FEC shape, outline mode) before it moves to parameters.
 
 \FloatBarrier
 \section{Reproducibility and Artefacts}
@@ -770,7 +769,7 @@ contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
 (\texttt{experiments/run/}), the dataset re-split code and deterministic
 manifest, and the full metrics registry as a compressed CSV
-(\texttt{evaluations.csv.gz}, $\sim$8\,MB, 2{,}800+ evaluations): every figure
+(\texttt{evaluations.csv.gz}, $\sim$8\,MB, 3{,}400+ evaluations): every figure
 and table in this paper is regenerated from that file by
 \texttt{experiments/paper/make\_figures.py}, so any reported number can be
 traced to evaluation rows, re-derived, or re-plotted without re-running
