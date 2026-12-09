@@ -35,7 +35,7 @@ We present SPECTRUM, a frozen-protocol study that trains eleven detection and
 segmentation models on a leakage-free re-split of the DS2 military dataset and measures
 their accuracy end-to-end across the conditions a tactical link imposes: adverse
 lighting, still-image and video compression, and packet loss on MPEG-TS transport.
-Every metric is recorded with provenance in an append-only registry (2{,}800+
+Every metric is recorded with provenance in an append-only registry (3{,}400+
 evaluations, 500{,}000+ metric rows), with human-verified ground truth on a 150-image
 test subset, a 249-frame annotated video, and paired bootstrap statistics.
 
@@ -142,8 +142,8 @@ Single-stage detectors dominate deployed military and UAV perception. The YOLO
 lineage~\cite{redmon2016yolo,ultralytics} offers the latency profile that fielded
 systems need; transformer-based alternatives such as RT-DETR~\cite{zhao2024rtdetr}
 have closed the accuracy gap at higher compute cost. Aerial benchmarks such as
-VisDrone~\cite{zhu2021visdrone} established that small-object aerial detection is
-its own regime, with its own failure modes.
+VisDrone~\cite{zhu2021visdrone} and UAVDT~\cite{du2018uavdt} established that
+small-object aerial detection is its own regime, with its own failure modes.
 
 What published military detector studies almost uniformly omit is the
 \emph{channel}: the benchmark ends at pixels, while the deployed system starts at
@@ -154,14 +154,15 @@ degradations a tactical link imposes.
 
 \subsection{Robustness to image/video degradations}
 Corruption benchmarks in the ImageNet-C tradition measure classifier robustness
-under synthetic perturbations; fewer studies look at detection, and fewer still at
-degradations identical to what a real system produces. Video-coding standards  
+under synthetic perturbations~\cite{hendrycks2019imagenetc}, and their detection
+extensions show that corruption sensitivity does not track clean accuracy~\cite{michaelis2019winter};
+fewer studies look at degradations identical to what a real system produces. Video-coding standards  
 H.264~\cite{wiegand2003h264}, HEVC/H.265~\cite{sullivan2012h265},
 AV1~\cite{av1spec}, are evaluated on perceptual fidelity
 (PSNR/SSIM~\cite{wang2004ssim}), not on the downstream task that will consume the
 decoded pixels. The emerging ``video coding for machines'' literature asks how
-codecs should serve models, usually by \emph{changing} the codec or its rate
-control~\cite{duan2020vcm}. We take the complementary position: measure the
+codecs should serve models, usually by \emph{changing} the codec, its rate
+control or the representation itself~\cite{duan2020vcm,choi2022scalable,le2021machine,liu2020deep}. We take the complementary position: measure the
 machine's accuracy as a function of what an \emph{unmodified}, stock codec
 delivers, using BD-rate machinery~\cite{bjontegaard2001} with AP as the quality
 axis. This produces directly actionable numbers for systems that cannot change
@@ -172,16 +173,22 @@ Burst-loss channels are classically modelled after Gilbert--Elliott~\cite{elliot
 MPEG-TS over datagrams~\cite{iso13818} remains the standard tactical transport.
 Error propagation in predictive video coding means a single lost packet can damage
 every frame that depends on it until the next recovery point, so GOP length and
-intra-refresh are the encoder knobs that matter, a relationship our
-measurements quantify directly. Prior ``collaborative intelligence'' work splits
+intra-refresh are the encoder knobs that matter~\cite{wang1998error,stockhammer2003h264},
+a relationship our measurements quantify directly. An alternative line of work
+replaces separate compression and channel coding with learned joint
+source-channel coding that degrades gracefully with channel quality~\cite{bourtsoulatze2019deep,kurka2021bandwidth};
+promising as it is, it requires replacing the deployed codec stack, so we study
+the regime fielded systems actually live in. Prior ``collaborative intelligence''
+work likewise splits
 the neural network across the link; we deliberately study the endpoint regime:
 a full model running on already-compressed, already-corrupted imagery, because
 that is the regime of most fielded feeds.
 
 \subsection{Image enhancement as pre-processing}
 Low-light enhancement (Zero-DCE~\cite{guo2020zerodce}) and dehazing
-(DCP~\cite{he2011dcp}) are usually validated on perceptual quality or downstream
-metrics measured on benign inputs, not on detection under matched corruptions.
+(DCP~\cite{he2011dcp}) are usually validated on perceptual quality, not on detection
+under matched corruptions; where denoising and fog have been tied to high-level
+tasks, gains proved task- and corruption-specific~\cite{liu2018denoising,sakaridis2018foggy}.
 We find this gap matters: a state-of-the-art neural enhancer \emph{reduces}
 detector AP on our data, while cheap tone operators recover part of it, and
 gating enhancement on measured luminance keeps the benefit without its failure
@@ -613,6 +620,28 @@ Third, mitigations work: short GOPs (0.5\,s) and intra-refresh restore most
 accuracy at $p{=}0.2$ (AP$_{50}$ 0.38 to 0.45 where the baseline is 0.22),
 because the decoder re-synchronises sooner and frozen spans shrink.
 
+Loss also re-shapes timing, not just accuracy. Frozen frames arrive on time
+but carry no new information, so the effective temporal resolution of the feed
+collapses long before the nominal frame rate does. At $p{=}0.1$ the H.264 feed
+delivers new content at $\sim$25 of 30\,fps (16.4\% frozen), while the H.265
+feed under random loss is already down to $\sim$7\,fps of new content (76.6\%
+frozen); at $p{=}0.2$ H.265 random loss carries new imagery at only
+$\sim$3\,fps. Decoder output timing stays regular throughout, so this
+degradation is invisible to frame-rate monitors: the link looks alive while the
+scene is effectively stalled. For an operator or a tracker, loss is therefore a
+joint accuracy-and-latency impairment, and the codec that preserves temporal
+resolution (H.264) is again the resilient one.
+
+\textbf{Cross-content replication.} Because all video results share one clip,
+we re-scored the frozen predictions of the loss grid separately on the first
+and second halves of the annotated sequence (124 and 125 GT instances; the two
+halves differ in difficulty, with the second substantially easier). Every
+qualitative finding replicates on both: H.264 beats H.265 under random loss in
+each half (at $p{=}0.2$: 0.30 vs.\ 0.08 in the first, 0.72 vs.\ 0.04 in the
+second), and bursty loss beats random loss for both codecs in each half (H.265
+at $p{=}0.2$: burst 0.25/0.44 vs.\ random 0.08/0.04). The inversion and the
+burst advantage are therefore properties of the bitstreams, not of the scene.
+
 Table~\ref{tab:profiles} maps the six cited link profiles to expected accuracy.
 The P5 stress profiles still deliver $\sim$0.4\,AP$_{50}$, evidence that a
 stream of mostly-frozen frames remains tactically useful, a point
@@ -696,10 +725,13 @@ below $\sim$0.2~bpp no codec rescues it. \emph{(ii) Codec choice splits by
 regime}: on clean or lightly-lost links prefer AV1/H.265 (best AP per bit); once
 loss exceeds $\sim$5\% prefer H.264; its loss-free disadvantage becomes a
 resilience advantage, and at $p{\ge}0.1$ the ranking inverts outright.
-\emph{(iii) Interleaving/FEC}: our burst-vs-random result suggests interleaving
-FEC blocks so that residual channel errors present as \emph{concentrated} spans
-rather than scattered singles; counter-intuitively, protecting uniformity is
-not protecting accuracy. \emph{(iv) Encoder resilience}: short GOPs or
+\emph{(iii) Interleaving/FEC}: the burst-vs-random comparison doubles as a
+bound on what ideal interleaving can buy. If residual channel errors after FEC
+can be shaped into concentrated spans, H.264 at $p{=}0.2$ moves from
+AP$_{50}$ 0.33 toward 0.44, and H.265 from 0.05 toward 0.22; the potential gain
+is largest exactly where protection is cheapest, because interleaving costs
+memory and delay rather than bandwidth. Counter-intuitively, protecting
+uniformity is not protecting accuracy. \emph{(iv) Encoder resilience}: short GOPs or
 intra-refresh are cheap insurance; they halve the frozen fraction at high
 loss. \emph{(v) Extreme links}: when even 100\,kbps is unavailable, outline
 mode moves the payload from video to tens of bytes per object.
@@ -755,7 +787,14 @@ while pre-audit rows are retained so the effect of the annotation audit itself
 variability, not training variance. (ii) SAM pseudo-masks stand in for segm GT;
 the 150-image human-verified subset bounds this error but pseudo-mask bias
 remains possible. (iii) One watermarked 82-second clip feeds all video results;
-codec behaviour may vary across content. (iv) Packet loss is simulated at the TS
+codec behaviour may vary across content. Three properties mitigate but do not
+eliminate the threat: the loss-free compression ordering replicates on a
+completely different content type (the 2{,}632-image still set, where motion
+plays no role); the loss findings replicate within-content when the clip is
+scored as two halves of differing difficulty (Section~\ref{sec:e3}); and the
+mechanism behind them, bitstream error propagation, is structural to the
+encoders rather than content-specific. Absolute numbers, however, should be
+read as content-dependent. (iv) Packet loss is simulated at the TS
 layer, not measured on RF hardware; our loss model is a Gilbert--Elliott
 datagram drop, not multipath. (v) Latency is Apple-silicon-specific; CoreML's
 advantage does not transfer to other NPUs. (vi) The Task-B audit corrected GT
