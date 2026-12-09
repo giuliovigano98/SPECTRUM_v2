@@ -43,7 +43,7 @@ Three findings stand out. \emph{(i)} Rate--accuracy is a knee, not a slope: AP h
 $\sim$0.3 to 0.5~bpp and collapses below $\sim$0.2~bpp; AV1 preserves detector accuracy at
 roughly $4\times$ lower bitrate than JPEG (BD-rate $-93.7$\%).
 \emph{(ii)} Against common intuition, \emph{bursty} packet loss degrades detection less
-than random loss at the same rate (AP$_{50}$ 0.42 vs.\ 0.22 at $p{=}0.2$), because damage
+than random loss at the same rate (AP$_{50}$ 0.43 vs.\ 0.22 at $p{=}0.2$), because damage
 concentrates in fewer GOPs; and H.264 is markedly more error-resilient than H.265,
 reversing the codec ranking that holds on loss-free links.
 \emph{(iii)} ``Send outlines, not pixels'': simplified polygon outlines preserve mask AP
@@ -86,7 +86,7 @@ answer changes engineering decisions. We retrain three model families, YOLO26
 (detection and segmentation, n/s/m sizes), YOLO11s and RT-DETR-L, on a
 leakage-controlled re-split of the DS2 military imagery dataset. We then subject the
 frozen models to a fully pre-registered evaluation of the conditions a fielded link
-imposes: eighteen lighting corruptions with four enhancement arms; thirty-four
+imposes: twenty lighting corruptions with four enhancement arms; thirty-four
 still-image compression conditions across JPEG, H.264, H.265 and AV1; a live
 video-codec bitrate ladder including downscaled rungs; a Gilbert--Elliott packet-loss
 grid over MPEG-TS plus six cited link profiles; and a deployment suite covering
@@ -156,8 +156,8 @@ degradations a tactical link imposes.
 Corruption benchmarks in the ImageNet-C tradition measure classifier robustness
 under synthetic perturbations~\cite{hendrycks2019imagenetc}, and their detection
 extensions show that corruption sensitivity does not track clean accuracy~\cite{michaelis2019winter};
-fewer studies look at degradations identical to what a real system produces. Video-coding standards  
-H.264~\cite{wiegand2003h264}, HEVC/H.265~\cite{sullivan2012h265},
+fewer studies look at degradations identical to what a real system produces.
+Video-coding standards H.264~\cite{wiegand2003h264}, HEVC/H.265~\cite{sullivan2012h265},
 AV1~\cite{av1spec}, are evaluated on perceptual fidelity
 (PSNR/SSIM~\cite{wang2004ssim}), not on the downstream task that will consume the
 decoded pixels. The emerging ``video coding for machines'' literature asks how
@@ -240,8 +240,8 @@ a FastAPI/WebSocket dashboard and a heads-up display.
 
 Two design elements matter for this study. First, an optional enhancement stage
 (\emph{spectrum\_enh}: CLAHE plus saturation boost) pre-processes frames whose
-measured luma falls below a threshold $\tau$ chosen on validation data only  
-it activates only where the image is genuinely dark, never on clean inputs.
+measured luma falls below a threshold $\tau$ chosen on validation data only,
+so it activates only where the image is genuinely dark, never on clean inputs.
 Second, an \emph{outline mode} replaces the video payload entirely: predicted
 polygons are simplified with Douglas--Peucker~\cite{douglas1973}, integer-rounded,
 and transmitted as a compact world-update the client renders over the operator's
@@ -452,11 +452,11 @@ Table~\ref{tab:clean} reports clean-test accuracy on the audited GT, and
 Fig.~\ref{fig:models} places the same models on the accuracy--efficiency plane.
 
 RT-DETR-L is the most accurate model (AP 0.466 / AP$_{50}$ 0.628) but also the
-heaviest (32.8\,M params, 110 GFLOPs); YOLO26m-det follows (0.449 / 0.621) and
+heaviest (32.8\,M params, 110 GFLOPs); YOLO26m-det follows (0.446 / 0.618) and
 the s/n variants trail it in size order, as expected. Two observations matter
 for what follows. First, segmentation does not uniformly pay for its masks:
-YOLO26s-seg \emph{outperforms} its detection twin on boxes (AP$_{50}$ 0.605
-vs.\ 0.592), while n-seg loses 1.6\,pt: the pre-registered hypothesis
+YOLO26s-seg \emph{outperforms} its detection twin on boxes (AP$_{50}$ 0.593
+vs.\ 0.588), while n-seg loses 1.9\,pt: the pre-registered hypothesis
 ``$\le$1\,pt segmentation penalty'' holds only on average. Second, the
 efficiency ordering is not the accuracy ordering: at 6\,GFLOPs YOLO26n reaches
 AP$_{50}$ 0.585, within 4.3\,pt of RT-DETR at 18$\times$ the compute. On a
@@ -503,8 +503,8 @@ Honest statistics temper the claim. The paired per-condition
 $\Delta$AP$_{50}$ (enhanced minus unmodified, 20 conditions) is $+0.76$\,pt
 mean for spectrum\_enh but with a \emph{negative} median ($-1.2$\,pt; Wilcoxon
 $p{=}0.19$): the mean is carried by large wins under severe low-light while
-mild conditions regress slightly. Enhancement helps \emph{where it is needed}
-  which is precisely what the luma gate exploits, and is not a free lunch
+mild conditions regress slightly. Enhancement helps \emph{where it is needed},
+which is precisely what the luma gate exploits, and is not a free lunch
 across the board. Zero-DCE++'s $-6.0$\,pt decline, by contrast, is strongly
 significant ($p{<}0.0001$): the enhancer hallucinates structure that the
 detector reads as false positives.
@@ -678,7 +678,7 @@ halving file size.
 \textbf{Latency} (Table~\ref{tab:latency}). CoreML dominates every backend:
 YOLO26s-det at 10.4\,ms median (96\,fps) vs.\ 18.7\,ms (51\,fps) on PyTorch-MPS
 and 45\,ms (22\,fps) on CPU. The pattern repeats across models; the Neural
-Engine path is 2 to 5$\times$ faster than GPU compute on the same chip; making
+Engine path is 2 to 5$\times$ faster than GPU compute on the same chip, making
 real-time segmentation-assisted detection feasible on a laptop NPU alone.
 
 \textbf{Outline mode} (Fig.~\ref{fig:outline}). The deployed simplification
@@ -686,7 +686,7 @@ setting ($\varepsilon{=}1.5$\,px, 48-vertex cap) is measurably free: mask
 AP$_{50}$ 0.571, unchanged vs.\ unsimplified polygons; even an aggressive
 $\varepsilon{=}8$\,px or a 16-vertex cap costs $\le$0.7\,pt. Meanwhile the
 payload curve drops over two orders of magnitude; from a $\sim$58\,KB JPEG
-frame to a $\sim$0.5 to 1.3\,KB world-update (compressed $\sim$0.4 to 0.6\,KB)  
+frame to a $\sim$0.5 to 1.3\,KB world-update (compressed $\sim$0.4 to 0.6\,KB),
 so the model's geometric answer is nearly free to transmit.
 
 \textbf{Live pipeline.} End-to-end runs (MPS, 350 frames) sustain 45\,fps with
@@ -728,7 +728,7 @@ resilience advantage, and at $p{\ge}0.1$ the ranking inverts outright.
 \emph{(iii) Interleaving/FEC}: the burst-vs-random comparison doubles as a
 bound on what ideal interleaving can buy. If residual channel errors after FEC
 can be shaped into concentrated spans, H.264 at $p{=}0.2$ moves from
-AP$_{50}$ 0.33 toward 0.44, and H.265 from 0.05 toward 0.22; the potential gain
+AP$_{50}$ 0.21 toward 0.43, and H.265 from 0.05 toward 0.22; the potential gain
 is largest exactly where protection is cheapest, because interleaving costs
 memory and delay rather than bandwidth. Counter-intuitively, protecting
 uniformity is not protecting accuracy. \emph{(iv) Encoder resilience}: short GOPs or
@@ -770,7 +770,7 @@ contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
 (\texttt{experiments/run/}), the dataset re-split code and deterministic
 manifest, and the full metrics registry as a compressed CSV
-(\texttt{evaluations.csv.gz}, $\sim$8\,MB, 2{,}800+ evaluations): every figure
+(\texttt{evaluations.csv.gz}, $\sim$8\,MB, 3{,}400+ evaluations): every figure
 and table in this paper is regenerated from that file by
 \texttt{experiments/paper/make\_figures.py}, so any reported number can be
 traced to evaluation rows, re-derived, or re-plotted without re-running

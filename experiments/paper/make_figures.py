@@ -92,7 +92,7 @@ def load_evals() -> dict[str, dict]:
 
 
 def sel(evals, *, dataset="DS2R", split="test", family=None, model=None, iou="bbox",
-        arm=None, cond_key=None, cond_val=None):
+        arm=None, cond_key=None, cond_val=None, native=True):
     out = []
     for e in evals.values():
         if dataset is not None and e["dataset"] != dataset:
@@ -111,6 +111,8 @@ def sel(evals, *, dataset="DS2R", split="test", family=None, model=None, iou="bb
             continue
         if cond_key is not None and e["cond"].get(cond_key) != cond_val:
             continue
+        if native and e["cond"].get("nms_mode"):
+            continue  # nms_mode rows are the NMS reference variant, not the headline
         out.append(e)
     return out
 
@@ -128,7 +130,7 @@ def fig_rate_accuracy(ev, out: Path):
         ax.set_visible(False)
     for col, model in enumerate(models):
         ax = axes[col // 4][col % 4]
-        clean = sel(ev, family="clean", model=model)
+        clean = sel(ev, family="clean", model=model, arm="none")
         c_ap = [mval(e, "AP50") for e in clean if mval(e, "AP50") is not None]
         if c_ap:
             ax.axhline(np.mean(c_ap), color="0.55", lw=0.8, ls=":")
@@ -382,7 +384,7 @@ def tab_clean(ev, out: Path):
     """E0: clean-test headline table (bbox + segm AP/AP50/AR100)."""
     rows = []
     for model in DET_MODELS + SEG_MODELS + ["DS2R_yolo11s_det", "DS2R_yolo11s_seg"]:
-        es = sel(ev, family="clean", model=model, iou=None)
+        es = sel(ev, family="clean", model=model, iou=None, arm="none")
         if not es:
             continue
         by = {}
@@ -480,7 +482,7 @@ def fig_models(ev, out: Path):
     fam_color = {"yolo26": C_BLUE, "yolo11": C_GREEN, "rtdetr": C_VERM}
     fig, ax = plt.subplots(figsize=(4.6, 3.0))
     for model, s in specs.items():
-        es = sel(ev, family="clean", model=model, iou="bbox")
+        es = sel(ev, family="clean", model=model, iou="bbox", arm="none")
         ap = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
         if not ap:
             continue
@@ -523,7 +525,7 @@ def tab_models(ev, out: Path):
             s = specs.get(model)
             if not s:
                 continue
-            es = sel(ev, family="clean", model=model, iou="bbox")
+            es = sel(ev, family="clean", model=model, iou="bbox", arm="none")
             ap = [mval(e, "AP50") for e in es if mval(e, "AP50") is not None]
             fps = {}
             for b in ("torch-mps", "coreml-fp16"):

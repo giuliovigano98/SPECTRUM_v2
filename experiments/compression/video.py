@@ -83,10 +83,12 @@ def _encoder_args(cfg: EncCfg, fps: float) -> list[str]:
 
 
 def _scale_filter(src: Source, cfg: EncCfg) -> str:
+    # yuv420p needs even dimensions: crop odd-width/height sources by one pixel
+    even = "scale=trunc(iw/2)*2:trunc(ih/2)*2" if (src.width % 2 or src.height % 2) else ""
     vf = "scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=bicubic"
     if cfg.height:
         vf = f"scale=-2:{cfg.height}:flags=bicubic," + vf
-    return vf + ",format=yuv420p"
+    return (even + "," if even else "") + vf + ",format=yuv420p"
 
 
 def _run(cmd: list[str], data: bytes | None = None) -> subprocess.CompletedProcess:
@@ -168,10 +170,12 @@ def _decode_iter(stream: bytes, fmt: str, w: int, h: int):
 
 
 def coded_size(src: Source, cfg: EncCfg) -> tuple[int, int]:
+    # mirrors _scale_filter: odd dims are cropped to even first, then scale=-2:H
+    # rounds the computed width to the NEAREST even (not up)
+    w, h = src.width - src.width % 2, src.height - src.height % 2
     if not cfg.height:
-        return src.width, src.height
-    w = round(src.width * cfg.height / src.height)
-    return w + (w % 2), cfg.height
+        return w, h
+    return round(w * cfg.height / h / 2) * 2, cfg.height
 
 
 def _restore(frame: np.ndarray, src: Source) -> np.ndarray:

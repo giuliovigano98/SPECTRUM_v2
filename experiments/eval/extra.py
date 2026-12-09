@@ -166,7 +166,13 @@ def tide_errors(gt: dict, results: list[dict], mode: str = "box") -> dict:
         payload = {"box": d["bbox"]} if key == "box" else {"mask": d["segmentation"]}
         p.add_detection(d["image_id"], d["category_id"], d["score"], **payload)
     t = TIDE(mode=TIDE.BOX if key == "box" else TIDE.MASK)
+    empty = {"main": {}, "special": {}}
+    if not any(not a["iscrowd"] for a in gt["annotations"]):
+        return empty  # tidecv get_mAP divides by zero when no class has usable GT
     with contextlib.redirect_stdout(io.StringIO()):
         t.evaluate(g, p, name="run")
-        main, special = t.get_main_errors()["run"], t.get_special_errors()["run"]
+        try:
+            main, special = t.get_main_errors()["run"], t.get_special_errors()["run"]
+        except ZeroDivisionError:
+            return empty
     return {"main": {k: float(v) for k, v in main.items()}, "special": {k: float(v) for k, v in special.items()}}

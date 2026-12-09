@@ -28,3 +28,4 @@ coverage:
   e4_latency: [M1, M2, M3, M4, M5, M6, M7, M8, M9]
   e4_outline: [M4, M5, M6]
   e4_live: [M2, M5]
+  visdrone: [M12]

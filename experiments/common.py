@@ -23,6 +23,20 @@ DS2_NAMES = [
     "military_warship",
 ]
 NC = len(DS2_NAMES)
+# VisDrone-VID test-dev (PROTOCOL.md §2): categories 1-10 of the official
+# annotation format; 0 (ignored regions) and 11 (others) map to iscrowd.
+VISDRONE_NAMES = [
+    "pedestrian",
+    "people",
+    "bicycle",
+    "car",
+    "van",
+    "truck",
+    "tricycle",
+    "awning-tricycle",
+    "bus",
+    "motor",
+]
 SPLITS = ("train", "val", "test")
 IMG_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
