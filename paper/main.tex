@@ -256,7 +256,7 @@ detections, not literal imaging through occluders.
 
 \subsection{DS2-R: leakage-free re-split}
 DS2 is a 12-class military imagery dataset spanning soldiers, vehicles, weapons
-and related tactical objects. An audit of its original split found
+and related tactical objects \cite{madhuwala2024military}. An audit of its original split found
 near-duplicates shared between train and test partitions: images matching by
 perceptual hash (Hamming $\le$8, including mirrored copies), semantic embedding
 (SSCD cosine $\ge$0.60) or byte-identical MD5. A model evaluated on such a split
@@ -679,7 +679,8 @@ Second, across datasets: the pre-registered VisDrone-VID arm repeats the codec
 ladder and the loss grid on 17 independent UAV sequences with a different
 detector (M12; source AP$_{50}$ 0.41), class set and annotation pipeline.
 Absolute numbers are lower, VisDrone being a harder benchmark, but every
-qualitative finding replicates on \emph{all 17 sequences} ($\times$3 seeds).
+qualitative finding replicates on \emph{all 17 sequences} ($\times$3 seeds;
+Table~\ref{tab:visdrone_seq}).
 Loss-free, H.265 still leads H.264 (0.37 vs.\ 0.34 AP$_{50}$ at 1\,Mbps);
 under random loss at $p{=}0.2$ the ranking inverts on every sequence (H.264
 0.013 vs.\ H.265 0.003, pooled over 51 runs), and the frozen-frame rates are
@@ -691,6 +692,18 @@ vs.\ $\le$0.05; H.265: 0.13 vs.\ $\le$0.09), AV1 stays ahead even at full
 resolution (0.24), and the ordering AV1$>$H.265$>$H.264 holds. The inversion and the burst advantage are therefore
 properties of the bitstreams and the loss model, not of the scene, the
 detector, or the label source.
+
+\begin{table}[t]
+\centering
+\caption{VisDrone-VID cross-content replication, per sequence: clean
+AP$_{50}$ and AP$_{50}$ at the harshest loss cell ($p{=}0.2$, 1\,Mbps),
+random (burst$=1$) vs.\ bursty (burst$=5$) loss, mean over seeds 0--2. The
+H.264/H.265 inversion under random loss and the burst advantage hold on
+every sequence.}
+\label{tab:visdrone_seq}
+\footnotesize
+\input{figures/tab_visdrone_seq.tex}
+\end{table}
 
 Table~\ref{tab:profiles} maps the six link profiles
 \cite{muzaffar2020dronet,etsi22125,kassem2022starlink,michel2022starlink,lapic2013dil}
@@ -909,7 +922,8 @@ in this paper.
 \section*{Data Availability}
 The evaluation pipeline, frozen protocol, metrics registry, model manifests and
 analysis scripts are released with this article. The DS2 source imagery is
-subject to its original licence and cannot be redistributed; the leakage-free
+subject to its original licence and cannot be redistributed; it is publicly
+available on Kaggle \cite{madhuwala2024military}. The leakage-free
 DS2-R re-split is fully reproducible from the released code and manifest, and
 the underlying data can be obtained from the original provider. The
 VisDrone-VID sequences are publicly available from the VisDrone benchmark

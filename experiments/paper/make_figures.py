@@ -74,6 +74,7 @@ def load_evals() -> dict[str, dict]:
                 "model_id": r["model_id"], "dataset": r["dataset"], "split": r["split"],
                 "iou_type": r["iou_type"], "family": r["condition_family"],
                 "level": r["condition_level"], "arm": r["arm"],
+                "n_images": int(r["n_images"] or 0),
                 "cond": json.loads(r["condition_json"]), "metrics": {}})
             key = (r["class"], r["metric"])
             try:
@@ -544,6 +545,42 @@ def tab_models(ev, out: Path):
         f.write("\\bottomrule\n\\end{tabular}\n")
 
 
+def tab_visdrone_seq(ev, out: Path):
+    """Per-sequence VisDrone-VID replication table: clean AP50 and AP50 at the
+    harshest loss cell (p=0.2) per codec x burst regime, mean over seeds 0--2."""
+    seqs: dict[str, dict] = {}
+    for e in sel(ev, dataset="VisDrone-VID", split=None, iou=None):
+        seq = e["cond"].get("sequence")
+        if not seq:
+            continue
+        s = seqs.setdefault(seq, {"cells": {}})
+        if e["family"] == "source":
+            s["clean"] = mval(e, "AP50")
+            s["n"] = e["n_images"]
+        elif e["family"] == "packet_loss" and abs(e["cond"].get("loss_p", -1) - 0.2) < 1e-9:
+            s["cells"].setdefault((e["cond"]["codec"], e["cond"]["burst"]), []).append(
+                mval(e, "AP50"))
+    import statistics as st
+    keys = [("h264", 1), ("h264", 5), ("h265", 1), ("h265", 5)]
+    means = {s: {k: st.mean(v["cells"][k]) for k in keys if v["cells"].get(k)}
+             for s, v in seqs.items()}
+    with open(out / "tab_visdrone_seq.tex", "w") as f:
+        f.write("\\begin{tabular}{lrrrrrr}\n\\toprule\n")
+        f.write("Sequence & $n$ & Clean & \\multicolumn{2}{c}{H.264} & "
+                "\\multicolumn{2}{c}{H.265} \\\\\n")
+        f.write(" & & & rand. & burst & rand. & burst \\\\\n\\midrule\n")
+        for s in sorted(seqs):
+            v = seqs[s]; m = means[s]
+            short = s.replace("uav", "").rstrip("_v")
+            f.write(f"\\texttt{{{short}}} & {v['n']} & {v['clean']:.3f} & " +
+                    " & ".join(f"{m[k]:.3f}" for k in keys) + " \\\\\n")
+        f.write("\\midrule\n")
+        n = sum(v["n"] for v in seqs.values())
+        f.write("Mean & %d & %.3f & " % (n, st.mean(v["clean"] for v in seqs.values())) +
+                " & ".join("%.3f" % st.mean(means[s][k] for s in seqs) for k in keys) +
+                " \\\\\n\\bottomrule\n\\end{tabular}\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, default=REPO / "paper" / "figures")
@@ -562,6 +599,7 @@ def main() -> None:
     tab_models(ev, a.out)
     tab_latency(ev, a.out)
     tab_profiles(ev, a.out)
+    tab_visdrone_seq(ev, a.out)
     print(f"[figs] written to {a.out}")
 
 
