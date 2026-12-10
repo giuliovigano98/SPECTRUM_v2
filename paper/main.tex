@@ -408,7 +408,68 @@ on VisDrone-VID.
 the polygon-outline simplification sweep, and end-to-end live pipeline runs.
 
 Table~\ref{tab:conditions} enumerates the evaluated condition families and their
-levels, exactly as registered.
+levels, exactly as registered. Fig.~\ref{fig:pipeline} maps the measurement
+architecture end to end.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  n/.style={draw, rounded corners=1.5pt, align=left, inner xsep=1.6mm,
+            minimum height=6.8mm, text width=31mm},
+  nw/.style={n, text width=34mm},
+  data/.style={n, fill=gray!10},
+  mod/.style={n, fill=blue!8},
+  eng/.style={n, fill=orange!10},
+  evl/.style={n, fill=green!10},
+  reg/.style={n, fill=green!20, draw=green!45!black},
+  grp/.style={draw=gray!60, dashed, inner sep=2.2mm, rounded corners=2pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  glab/.style={font=\scriptsize\bfseries, anchor=south}]
+% ---------- inputs column
+\node[data] (a1) at (0,0.3)    {DS2-R test\\2\,633 imgs, audited GT (\texttt{audit\_v2})};
+\node[data] (a2) at (0,-1.35)  {DS2-R-seg\\SAM 2.1-B pseudo-masks};
+\node[data] (a3) at (0,-2.85)  {DS3-ext\\external near-duplicate-free pool};
+\node[data] (a4) at (0,-4.35)  {SPECTRUM-video\\249 annotated frames};
+\node[data] (a5) at (0,-5.85)  {VisDrone-VID test-dev\\17 seqs, 1\,332 eval frames};
+\node[mod]  (mo) at (0,-7.5)   {models M1--M12 (+seed1)\\det + seg; same DS2-R recipe,\\M12 on VisDrone-DET};
+% ---------- engines column
+\node[eng] (e0) at (5.5,0.3)   {\textbf{E0} clean\\baselines + DS3-ext};
+\node[eng] (e1) at (5.5,-1.35) {\textbf{E1} lighting\\6 families $\times$ 7 arms\\$\tau$ on val only (E1b)};
+\node[eng] (e2a) at (5.5,-2.85){\textbf{E2a} still-image codecs\\JPEG / H.264 / H.265 / AV1\\quality ladders};
+\node[eng] (e2b) at (5.5,-4.35){\textbf{E2b} video codecs\\codec $\times$ bitrate $\times$ res\\ladder (SPECTRUM-vid + VisDrone)};
+\node[eng] (e3) at (5.5,-5.85) {\textbf{E3} MPEG-TS loss\\$p$ $\times$ burst $\times$ seed grid\\+ link profiles P1--P5};
+\node[eng] (e4) at (5.5,-7.5)  {\textbf{E4} deployment\\outline mode, latency, live};
+% ---------- measurement column
+\node[nw, evl] (inf) at (11.8,-0.9) {per-eval inference\\det/seg model (MPS)\\predictions sha256};
+\node[nw, evl] (met) at (11.8,-3.05) {metrics per eval\\AP, AP$_{50}$, AR, TIDE,\\D-ECE, frozen, bpp/kbps\\(1\,000 bootstrap CIs, paired)};
+\node[nw, reg] (rg)  at (11.8,-5.3) {append-only registry\\\texttt{evaluations.csv}\\5\,841 evals / 794\,553 rows};
+\node[nw, evl] (fg)  at (11.8,-7.5) {\texttt{make\_figures.py}\\every figure + table re-derived\\from registry only};
+% ---------- group boxes + labels
+\begin{scope}[on background layer]
+  \node[grp, fit=(a1)(a5)(mo)] (gi) {};
+  \node[grp, fit=(e0)(e4)] (ge) {};
+  \node[grp, fit=(inf)(fg)] (gm) {};
+\end{scope}
+\node[glab] at (gi.north) {eval-ready inputs};
+\node[glab] at (ge.north) {condition engines (frozen protocol)};
+\node[glab] at (gm.north) {measurement + audit trail};
+% ---------- arrows
+\draw[arr] (gi) -- (ge);
+\draw[arr] (ge) -- (inf.west -| ge.east) -- (inf.west);
+\draw[arr] (inf) -- (met);
+\draw[arr] (met) -- (rg);
+\draw[arr] (rg) -- (fg);
+\draw[arr] (mo.south) -- ++(0,-0.9) -| (8.6,-0.9) -- (inf.west);
+\node[font=\tiny\itshape] at (4.2,-9.45) {weights};
+\end{tikzpicture}}
+\caption{Measurement architecture. Every evaluation instantiates one
+(input, engine, model) triple from the frozen protocol; predictions are hashed,
+scored into per-eval metric rows and appended to the registry, from which all
+figures and tables in this paper are re-derived.}
+\label{fig:pipeline}
+\end{figure}
 
 \begin{table}[!t]
 \centering

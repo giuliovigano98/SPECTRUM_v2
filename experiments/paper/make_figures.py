@@ -571,7 +571,7 @@ def tab_visdrone_seq(ev, out: Path):
         f.write(" & & & rand. & burst & rand. & burst \\\\\n\\midrule\n")
         for s in sorted(seqs):
             v = seqs[s]; m = means[s]
-            short = s.replace("uav", "").rstrip("_v")
+            short = s.replace("uav", "").rstrip("_v").replace("_", "\\_")
             f.write(f"\\texttt{{{short}}} & {v['n']} & {v['clean']:.3f} & " +
                     " & ".join(f"{m[k]:.3f}" for k in keys) + " \\\\\n")
         f.write("\\midrule\n")
