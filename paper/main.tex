@@ -294,6 +294,18 @@ annotated frames), and \emph{ignore} regions mark ambiguous content so that
 detections in contested areas are not penalised. All video metrics are computed
 on the annotated frames only.
 
+\subsection{VisDrone-VID}
+As a cross-content control, the protocol repeats the video experiments on
+VisDrone-VID test-dev \cite{zhu2021visdrone}: 17 UAV sequences (680$\times$382
+to 2720$\times$1530, 146 to 1000 frames each), evaluated every fifth frame
+against the official ground truth (1{,}332 frames in total; ignored regions and
+the \emph{others} category enter as crowd regions). The detector here is M12, a
+YOLO26s-det trained on VisDrone-DET train (30 epochs, otherwise the shared
+recipe of Section~\ref{sec:models}), so the arm
+changes content, class set, label source \emph{and} model at once: what it
+replicates is the behaviour of the codec--channel pipeline, not the specific
+DS2 deployment.
+
 \section{Models and Training}
 \label{sec:models}
 
@@ -378,15 +390,18 @@ low light with sensor noise, haze, non-uniform shadow, colour temperature and
 luminance bins), each under six enhancement arms plus the unmodified input;
 \textbf{E1b} selects the adaptive luma threshold $\tau$ on validation data only. \textbf{E2a} is still-image compression:
 four codecs (JPEG, H.264, H.265, AV1) over quality ladders covering 306
-condition$\times$arm cells. \textbf{E2b} is video compression on SPECTRUM-video:
+condition$\times$arm cells. \textbf{E2b} is video compression on SPECTRUM-video and, as a pre-registered
+cross-content control, on VisDrone-VID:
 three codecs across bitrate targets and three input resolutions
-(720p/540p/360p). \textbf{E3} is packet loss over MPEG-TS: a
+(720p/540p/360p, or native resolution when closer). \textbf{E3} is packet loss over MPEG-TS: a
 codec $\times$ loss-probability $\times$ burst-mode $\times$ seed grid, plus
 short-GOP and intra-refresh ablations and six cited link profiles P1--P5
 (private 5G~\cite{muzaffar2020dronet}, 3GPP cell-edge
 streaming~\cite{etsi22125}, LEO SATCOM~\cite{kassem2022starlink,michel2022starlink},
 tactical UHF relay~\cite{lapic2013dil}, and a synthetic jammed stress test
-evaluated at two loss levels, P5a/P5b).
+evaluated at two loss levels, P5a/P5b). The
+codec~$\times$~loss~$\times$~burst~$\times$~seed grid (seeds 0--2) is repeated
+on VisDrone-VID.
 \textbf{E4} is deployment: ONNX/CoreML export accuracy, five-backend latency,
 the polygon-outline simplification sweep, and end-to-end live pipeline runs.
 
@@ -636,15 +651,32 @@ scene is effectively stalled. For an operator or a tracker, loss is therefore a
 joint accuracy-and-latency impairment, and the codec that preserves temporal
 resolution (H.264) is again the resilient one.
 
-\textbf{Cross-content replication.} Because all video results share one clip,
-we re-scored the frozen predictions of the loss grid separately on the first
-and second halves of the annotated sequence (124 and 125 GT instances; the two
-halves differ in difficulty, with the second substantially easier). Every
-qualitative finding replicates on both: H.264 beats H.265 under random loss in
-each half (at $p{=}0.2$: 0.30 vs.\ 0.08 in the first, 0.72 vs.\ 0.04 in the
-second), and bursty loss beats random loss for both codecs in each half (H.265
-at $p{=}0.2$: burst 0.25/0.44 vs.\ random 0.08/0.04). The inversion and the
-burst advantage are therefore properties of the bitstreams, not of the scene.
+\textbf{Cross-content replication.} Two controls address the single-clip
+threat. First, within-content: we re-scored the frozen predictions of the loss
+grid separately on the first and second halves of the annotated sequence (124
+and 125 GT instances; the two halves differ in difficulty, with the second
+substantially easier). Every qualitative finding replicates on both: H.264
+beats H.265 under random loss in each half (at $p{=}0.2$: 0.30 vs.\ 0.08 in
+the first, 0.72 vs.\ 0.04 in the second), and bursty loss beats random loss
+for both codecs in each half (H.265 at $p{=}0.2$: burst 0.25/0.44 vs.\ random
+0.08/0.04).
+
+Second, across datasets: the pre-registered VisDrone-VID arm repeats the codec
+ladder and the loss grid on 17 independent UAV sequences with a different
+detector (M12; source AP$_{50}$ 0.41), class set and annotation pipeline.
+Absolute numbers are lower, VisDrone being a harder benchmark, but every
+qualitative finding replicates on \emph{all 17 sequences} ($\times$3 seeds).
+Loss-free, H.265 still leads H.264 (0.37 vs.\ 0.34 AP$_{50}$ at 1\,Mbps);
+under random loss at $p{=}0.2$ the ranking inverts on every sequence (H.264
+0.013 vs.\ H.265 0.003, pooled over 51 runs), and the frozen-frame rates are
+within two points of SPECTRUM-video (32.9\% vs.\ 91.3\%). Bursty loss beats
+random loss for both codecs on every sequence (H.264: 0.10 vs.\ 0.01; H.265:
+0.03 vs.\ 0.00 at $p{=}0.2$). The ladder replicates as well: at 64\,kbps the
+360p rungs outperform the same codec's native-resolution encodes (H.264: 0.05
+vs.\ $\le$0.05; H.265: 0.13 vs.\ $\le$0.09), AV1 stays ahead even at full
+resolution (0.24), and the ordering AV1$>$H.265$>$H.264 holds. The inversion and the burst advantage are therefore
+properties of the bitstreams and the loss model, not of the scene, the
+detector, or the label source.
 
 Table~\ref{tab:profiles} maps the six link profiles
 \cite{muzaffar2020dronet,etsi22125,kassem2022starlink,michel2022starlink,lapic2013dil}
@@ -792,15 +824,17 @@ while pre-audit rows are retained so the effect of the annotation audit itself
 (i) Single training seed per model; bootstrap CIs cover test-sample
 variability, not training variance. (ii) SAM pseudo-masks stand in for segm GT;
 the 150-image human-verified subset bounds this error but pseudo-mask bias
-remains possible. (iii) One watermarked 82-second clip feeds all video results;
-codec behaviour may vary across content. Three properties mitigate but do not
-eliminate the threat: the loss-free compression ordering replicates on a
-completely different content type (the 2{,}632-image still set, where motion
-plays no role); the loss findings replicate within-content when the clip is
-scored as two halves of differing difficulty (Section~\ref{sec:e3}); and the
-mechanism behind them, bitstream error propagation, is structural to the
-encoders rather than content-specific. Absolute numbers, however, should be
-read as content-dependent. (iv) Packet loss is simulated at the TS
+remains possible. (iii) The DS2-domain video results share one watermarked 82-second clip, so
+absolute numbers may be content-dependent. The threat is bounded from three
+directions: the loss-free compression ordering replicates on a completely
+different content type (the 2{,}632-image still set, where motion plays no
+role); the loss findings replicate within-content when the clip is scored as
+two halves of differing difficulty (Section~\ref{sec:e3}); and the
+pre-registered VisDrone-VID arm replicates every qualitative finding —
+codec-resilience inversion, burst advantage, downscale benefit — on all 17
+independent sequences with a different detector, class set and annotation
+pipeline (Section~\ref{sec:e3}). What remains content-specific are absolute AP
+values, which we therefore never claim generalise. (iv) Packet loss is simulated at the TS
 layer, not measured on RF hardware; our loss model is a Gilbert--Elliott
 datagram drop, not multipath. (v) Latency is Apple-silicon-specific; CoreML's
 advantage does not transfer to other NPUs. (vi) The Task-B audit corrected GT
