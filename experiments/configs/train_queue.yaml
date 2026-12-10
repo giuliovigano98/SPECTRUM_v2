@@ -56,6 +56,8 @@ jobs:
   - {name: DS2R_yolo26n_seg, model: weights/yolo26n-seg.pt, <<: *ds2r_seg}
   - {name: DS2R_yolo26m_det, model: weights/yolo26m.pt, <<: *ds2r_det}
   - {name: DS2R_yolo26m_seg, model: weights/yolo26m-seg.pt, <<: *ds2r_seg}
+  # ---- T5 seed-robustness control (Threats i): identical recipe, seed 1
+  - {name: DS2R_yolo26s_det_seed1, model: weights/yolo26s.pt, <<: *ds2r_det, seed: 1}
 
 # Named Albumentations pipelines (generic photometric augmentation, deliberately NOT the
 # physically-based corruption model used at test time in E1).
