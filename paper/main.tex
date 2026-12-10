@@ -10,6 +10,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
+\emergencystretch=1.5em
 \journal{Defence Technology}
 
 \begin{document}
@@ -204,6 +205,7 @@ does not control. Fig.~\ref{fig:system} shows the end-to-end architecture.
 
 \begin{figure}[!t]
 \centering
+\resizebox{\columnwidth}{!}{%
 \begin{tikzpicture}[
   font=\small, node distance=7mm and 9mm,
   blk/.style={draw, rounded corners=2pt, minimum height=8.5mm,
@@ -226,7 +228,7 @@ does not control. Fig.~\ref{fig:system} shows the end-to-end architecture.
   \draw[arr] (trk) -- (outl);
   \draw[arr] (vid) |- (ui);
   \draw[arr] (outl) |- (ui);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{SPECTRUM pipeline. The enhancement stage (dashed) is luma-gated; the
 transport splits into a video path and an outline-only path that carries
 simplified polygons at tens of bytes per object.}
@@ -262,8 +264,8 @@ is partly evaluated on memorised data.
 
 We rebuilt a disjoint split: \textbf{DS2-R}, 21{,}051 train / 2{,}631 val /
 2{,}632 test images out of 26{,}314, with a fixed seed (20261031), deterministic
-manifest (\texttt{ds2r\_manifest.csv}), and verified stratification and class
-balance (\texttt{ds2r\_report.json}). All models in this paper train on DS2-R
+manifest (\path{ds2r_manifest.csv}), and verified stratification and class
+balance (\path{ds2r_report.json}). All models in this paper train on DS2-R
 train and are evaluated on DS2-R test; the test split was never touched for
 training, validation or threshold selection.
 
@@ -331,7 +333,7 @@ native post-processing.
 \caption{Model catalogue: architecture, task, cost and clean-test accuracy
 (audited GT).}
 \label{tab:models}
-\input{figures/tab_models.tex}
+\resizebox{\columnwidth}{!}{\input{figures/tab_models.tex}}
 \end{table}
 
 \begin{figure}[!t]
@@ -486,6 +488,18 @@ External generalisation on DS3-ext (Table~\ref{tab:clean} column note) widens
 the family gap: RT-DETR-L AP$_{50}$ 0.496, YOLO26s-det 0.462, but YOLO11s drops
 to 0.352: the YOLO11 comparator generalises markedly worse off-distribution,
 which is why robustness results below emphasise the YOLO26 family.
+
+Error anatomy and calibration complete the clean picture. TIDE decomposition
+is dominated everywhere by false positives (16 to 28\,dAP of lost AP):
+background clutter and look-alike civilians, not missed targets, are what the
+models get wrong, and localisation errors are small ($\le$6.4\,dAP) for every
+architecture. D-ECE (confidence calibration at the deployed threshold) rewards
+the segmentation heads: YOLO26m-seg is the best calibrated model (D-ECE 0.052)
+and every segmentation model sits at or below 0.079, while the YOLO detectors
+span 0.076 to 0.113 and RT-DETR-L is both the most accurate and the worst
+calibrated (0.159). Exports change neither ranking nor values (D-ECE shifts
+$\le$0.01); the calibration gap is a property of the training recipe, not the
+deployment backend.
 
 \begin{table}[!t]
 \centering
@@ -806,16 +820,16 @@ The evaluation is designed to be audited end to end. The public repository%
 registry, protocol, figures and trained weights.}
 contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
-(\texttt{experiments/run/}), the dataset re-split code and deterministic
+(\path{experiments/run/}), the dataset re-split code and deterministic
 manifest, and the full metrics registry as a compressed CSV
-(\texttt{evaluations.csv.gz}, $\sim$8\,MB, 3{,}400+ evaluations): every figure
+(\path{evaluations.csv.gz}, $\sim$8\,MB, 3{,}400+ evaluations): every figure
 and table in this paper is regenerated from that file by
-\texttt{experiments/paper/make\_figures.py}, so any reported number can be
+\path{experiments/paper/make_figures.py}, so any reported number can be
 traced to evaluation rows, re-derived, or re-plotted without re-running
 inference. Trained model weights (12 checkpoints) are published as release
 artefacts; raw per-evaluation predictions ($\sim$21\,GB) and precomputed PR
 curves are archived separately for deep audits. Ground truth is versioned: rows
-tagged \texttt{audit\_v2} carry the audited labels used throughout this paper,
+tagged \path{audit_v2} carry the audited labels used throughout this paper,
 while pre-audit rows are retained so the effect of the annotation audit itself
 ($+0.3$\,pt mean AP$_{50}$) is inspectable.
 
