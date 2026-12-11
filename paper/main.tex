@@ -16,7 +16,7 @@
 \begin{document}
 \begin{frontmatter}
 
-\title{SPECTRUM: How Much Bandwidth Does Battlefield Computer Vision Need?\\
+\title{AUSTERE: How Much Bandwidth Does Battlefield Computer Vision Need?\\
 A Frozen-Protocol Evaluation of Detection and Segmentation Under\\
 Lighting, Compression and Packet Loss}
 
@@ -33,7 +33,8 @@ Lighting, Compression and Packet Loss}
 \begin{abstract}
 Military camera networks send imagery over contested, bandwidth-limited links, yet
 detector papers almost never say \emph{how many bits the model actually needs to see}.
-We present SPECTRUM, a frozen-protocol study that trains eleven detection and
+We present AUSTERE (\emph{Adversarial Uplink Stress-Test for Encoding and
+Resilience Evaluation}), a frozen-protocol study that trains eleven detection and
 segmentation models on a leakage-free re-split of the DS2 military dataset and measures
 their accuracy end-to-end across the conditions a tactical link imposes: adverse
 lighting, still-image and video compression, and packet loss on MPEG-TS transport.
@@ -128,7 +129,7 @@ mode feasible over constrained links (Section~\ref{sec:e4}).
 \subsection{Paper organisation}
 Section~\ref{sec:related} positions the work against detector benchmarks,
 robustness studies and video coding for machines. Section~\ref{sec:system}
-describes the SPECTRUM system. Section~\ref{sec:data} details the datasets and the
+describes the AUSTERE system. Section~\ref{sec:data} details the datasets and the
 ground-truth audit. Section~\ref{sec:models} covers models and training, and
 Section~\ref{sec:protocol} the frozen protocol, metrics and logged deviations.
 Section~\ref{sec:results} reports results per research question,
@@ -199,7 +200,7 @@ modes.
 \section{System Overview}
 \label{sec:system}
 
-SPECTRUM is a drone-to-operator detection and segmentation pipeline designed for
+AUSTERE is a drone-to-operator detection and segmentation pipeline designed for
 the constraint this paper measures: the model lives at the far end of a link it
 does not control. Fig.~\ref{fig:system} shows the end-to-end architecture.
 
@@ -229,7 +230,7 @@ does not control. Fig.~\ref{fig:system} shows the end-to-end architecture.
   \draw[arr] (vid) |- (ui);
   \draw[arr] (outl) |- (ui);
 \end{tikzpicture}}
-\caption{SPECTRUM pipeline. The enhancement stage (dashed) is luma-gated; the
+\caption{AUSTERE pipeline. The enhancement stage (dashed) is luma-gated; the
 transport splits into a video path and an outline-only path that carries
 simplified polygons at tens of bytes per object.}
 \label{fig:system}
