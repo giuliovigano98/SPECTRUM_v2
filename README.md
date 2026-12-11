@@ -1,4 +1,4 @@
-# AUSTERE
+# AUSTERE AUSTERE — Adversarial Uplink Stress-Test for Encoding and Resilience Evaluation
 
 > **Renamed from SPECTRUM.** The study is now **AUSTERE — Adversarial Uplink
 > Stress-Test for Encoding and Resilience Evaluation**: the name reflects what
