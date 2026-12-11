@@ -21,7 +21,7 @@ benchmarks, implicitly assuming that model rankings and accuracy survive the
 downlink. We tested that assumption with a frozen, pre-registered protocol:
 12 YOLO-based models across two military datasets, three codec families
 (JPEG, H.264, H.265, AV1), a Gilbert–Elliott packet-loss channel and a
-physically parameterised lighting suite — 5,841 evaluations in total, all
+physically parameterised lighting suite — 5,770 evaluations in total, all
 recomputable from a public metrics registry.
 
 The results overturn several engineering assumptions used in the field:

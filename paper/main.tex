@@ -45,8 +45,8 @@ Resilience Evaluation}), a frozen-protocol study that trains eleven detection an
 segmentation models on a leakage-free re-split of the DS2 military dataset and measures
 their accuracy end-to-end across the conditions a tactical link imposes: adverse
 lighting, still-image and video compression, and packet loss on MPEG-TS transport.
-Every metric is recorded with provenance in an append-only registry (3{,}400+
-evaluations, 500{,}000+ metric rows), with human-verified ground truth on a 150-image
+Every metric is recorded with provenance in an append-only registry (5{,}700+
+evaluations, 795{,}000+ metric rows), with human-verified ground truth on a 150-image
 test subset, a 249-frame annotated video, and paired bootstrap statistics.
 
 Three findings stand out. \emph{(i)} Rate--accuracy is a knee, not a slope: AP holds to
@@ -909,11 +909,11 @@ contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
 (\path{experiments/run/}), the dataset re-split code and deterministic
 manifest, and the full metrics registry as a compressed CSV
-(\path{evaluations.csv.gz}, $\sim$8\,MB, 3{,}400+ evaluations): every figure
+(\path{evaluations.csv.gz}, $\sim$13\,MB, 5{,}700+ evaluations): every figure
 and table in this paper is regenerated from that file by
 \path{experiments/paper/make_figures.py}, so any reported number can be
 traced to evaluation rows, re-derived, or re-plotted without re-running
-inference. Trained model weights (12 checkpoints) are published as release
+inference. Trained model weights (13 checkpoints) are published as release
 artefacts; raw per-evaluation predictions ($\sim$21\,GB) and precomputed PR
 curves are archived separately for deep audits. Ground truth is versioned: rows
 tagged \path{audit_v2} carry the audited labels used throughout this paper,
