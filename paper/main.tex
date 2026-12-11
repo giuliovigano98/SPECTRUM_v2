@@ -11,15 +11,21 @@
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
 \emergencystretch=1.5em
+\newif\ifanonymous
+\anonymousfalse
+% For the double-anonymized submission compile with \anonymoustrue:
+% removes author block, repository URL, acknowledgements and
+% author-identifying statements (they move to the title-page file).
 \journal{Defence Technology}
 
 \begin{document}
 \begin{frontmatter}
 
-\title{AUSTERE: How Much Bandwidth Does Battlefield Computer Vision Need?\\
-A Frozen-Protocol Evaluation of Detection and Segmentation Under\\
-Lighting, Compression and Packet Loss}
+\title{AUSTERE: End-to-end evaluation of UAV object detection\\
+and segmentation under degraded imaging, video compression\\
+and packet loss over tactical uplinks}
 
+\ifanonymous\else
 \author{Giulio~Stefano~Maria~Vigan\`o\corref{cor1}}
 \ead{giuliosmvigano@gmail.com}
 \cortext[cor1]{Corresponding author.}
@@ -29,6 +35,7 @@ Lighting, Compression and Packet Loss}
 \ead{tdagiuklas@lsbu.ac.uk}
 \affiliation{organization={Department of Computer Science, London South Bank University},
              city={London}, country={UK}}
+\fi
 
 \begin{abstract}
 Military camera networks send imagery over contested, bandwidth-limited links, yet
@@ -891,8 +898,13 @@ to resilience (encoder settings, FEC shape, outline mode) before it moves to par
 \label{sec:artifacts}
 
 The evaluation is designed to be audited end to end. The public repository%
+\ifanonymous
+\footnote{Anonymized for double-blind review; public release upon acceptance.
+Contains code, metrics registry, protocol, figures and trained weights.}
+\else
 \footnote{\url{https://github.com/giuliovigano98/SPECTRUM_v2}; code, metrics
 registry, protocol, figures and trained weights.}
+\fi
 contains the complete frozen protocol (\texttt{PROTOCOL.md}), the deviations log
 (\texttt{DEVIATIONS.md}), the test-access log, all experiment runners
 (\path{experiments/run/}), the dataset re-split code and deterministic
@@ -968,6 +980,7 @@ errors in bursts, enhance only where the luma demands it, and when bandwidth
 disappears send outlines, not pixels. All artefacts needed to recompute every
 number are released with the paper.
 
+\ifanonymous\else
 \section*{Acknowledgements}
 The authors thank the annotators who produced the Task-B ground truth and audit.
 All experiments ran on consumer Apple-silicon hardware; no external compute grant
@@ -984,6 +997,7 @@ editing, Project administration.
 The authors declare that they have no known competing financial interests or
 personal relationships that could have appeared to influence the work reported
 in this paper.
+\fi
 
 \section*{Data Availability}
 The evaluation pipeline, frozen protocol, metrics registry, model manifests and
