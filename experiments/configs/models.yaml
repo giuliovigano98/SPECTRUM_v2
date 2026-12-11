@@ -13,10 +13,11 @@ models:
   M10: {id: DS2R_yolo26s_det_FTcontrol, path: runs_v2/DS2R_yolo26s_det_FTcontrol/weights/best.pt, arch: yolo26, task: det, size: s, train: DS2R}
   M11: {id: DS2R_yolo26s_det_FTillum,   path: runs_v2/DS2R_yolo26s_det_FTillum/weights/best.pt,   arch: yolo26, task: det, size: s, train: DS2R}
   M12: {id: VisDrone_yolo26s_det, path: runs_v2/VisDrone_yolo26s_det/weights/best.pt, arch: yolo26, task: det, size: s, train: VisDrone-DET}
+  M13: {id: DS2R_yolo26s_det_seed1, path: runs_v2/DS2R_yolo26s_det_seed1/weights/best.pt, arch: yolo26, task: det, size: s, train: DS2R}
 
 # Experiment coverage (PROTOCOL.md §5)
 coverage:
-  e0_clean: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]
+  e0_clean: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M13]
   e0_ds3: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]
   e1_all_arms: [M2, M5]
   e1_none: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11]

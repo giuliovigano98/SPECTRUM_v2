@@ -32,6 +32,9 @@
  "DS2R_yolo26s_det_FTillum": {
   "bbox": 0.3
  },
+ "DS2R_yolo26s_det_seed1": {
+  "bbox": 0.28
+ },
  "DS2R_yolo26s_seg": {
   "bbox": 0.41,
   "segm": 0.41

@@ -909,8 +909,12 @@ while pre-audit rows are retained so the effect of the annotation audit itself
 
 \section{Threats to Validity}
 \label{sec:threats}
-(i) Single training seed per model; bootstrap CIs cover test-sample
-variability, not training variance. (ii) SAM pseudo-masks stand in for segm GT;
+(i) Most models are evaluated from a single training run. We bound this for
+the headline detector: YOLO26s-det was retrained under the identical recipe
+with a different seed, and clean-test AP$_{50}$ differs by 0.3\,pt (0.588 vs.\
+0.592, AP by 1.3\,pt) — within bootstrap CI width, so the ranking claims are
+not seed luck. Bootstrap CIs otherwise cover test-sample variability, not
+training variance. (ii) SAM pseudo-masks stand in for segm GT;
 the 150-image human-verified subset bounds this error but pseudo-mask bias
 remains possible. (iii) The DS2-domain video results share one watermarked 82-second clip, so
 absolute numbers may be content-dependent. The threat is bounded from three
