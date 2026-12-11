@@ -1,9 +1,18 @@
-# SPECTRUM v2
+# AUSTERE
+
+> **Renamed from SPECTRUM.** The study is now **AUSTERE — Adversarial Uplink
+> Stress-Test for Encoding and Resilience Evaluation**: the name reflects what
+> the work actually is, an adversarial-conditions stress test of a tactical
+> uplink ("austere communications" is the doctrinal term for contested,
+> bandwidth-limited links). Artifact names created under the old name stay
+> unchanged so the paper↔registry mapping remains intact: the
+> `SPECTRUM-video` dataset, the `spectrum_enh` enhancement arm, the
+> `spectrum_live` package, and earlier `runs_v2/` training runs.
 
 Reproducible evaluation of YOLO26 detection and instance segmentation for
 military reconnaissance imagery, and the SPECTRUM Live deployment pipeline.
 This repository holds the code, protocol and metrics registry for the journal
-version of the SPECTRUM paper.
+version of the AUSTERE paper.
 
 The study measures:
 
@@ -113,7 +122,8 @@ GitHub release `v1.0-artifacts`; per-image predictions and bootstrap curves
 
 ## SPECTRUM Live
 
-See `spectrum_live/README.md`. The "see-through-walls" view is a geolocated AR
+See `spectrum_live/README.md` (the package keeps the pre-rename name). The
+"see-through-walls" view is a geolocated AR
 overlay of tracked objects on the HUD; it is not imaging through walls.
 
 ## Project Diagram
